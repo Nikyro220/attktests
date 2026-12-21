@@ -1,6 +1,6 @@
 const params = new URLSearchParams(location.search)
 const id = params.get('id')
-const SETTINGS_KEY = 'lookup_settings_' + id
+const SETTINGS_KEY = 'lookup_settings_'+id
 
 const $ = i => document.getElementById(i)
 const input = $('searchInput')
@@ -21,9 +21,15 @@ const opts = {
 
 let allQuestions = []
 let fuse = null
+let timer
 
-const getCorrect = q => q.correct || q.answer || q.answers[0]
-const escapeHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+function getCorrect(q) {
+    return q.correct || q.answer || q.answers[0]
+}
+
+function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
 
 // --- settings ---
 function saveSettings() {
@@ -63,11 +69,11 @@ function resetSettings() {
 
 // --- highlight ---
 function mergeRanges(ranges) {
-    const sorted = [...ranges].sort((a, b) => a[0] - b[0])
+    const sorted = [...ranges].sort((a, b) => a[0]-b[0])
     const merged = []
     for (const [s, e] of sorted) {
-        const last = merged[merged.length - 1]
-        if (last && s <= last[1] + 1) last[1] = Math.max(last[1], e)
+        const last = merged[merged.length-1]
+        if (last && s <= last[1]+1) last[1] = Math.max(last[1], e)
         else merged.push([s, e])
     }
     return merged
@@ -75,13 +81,14 @@ function mergeRanges(ranges) {
 
 function highlight(text, ranges) {
     if (!ranges || !ranges.length) return escapeHtml(text)
-    let out = '', pos = 0
+    let out = ''
+    let pos = 0
     for (const [s, e] of mergeRanges(ranges)) {
         out += escapeHtml(text.slice(pos, s))
-        out += `<mark>${escapeHtml(text.slice(s, e + 1))}</mark>`
-        pos = e + 1
+        out += `<mark>${escapeHtml(text.slice(s, e+1))}</mark>`
+        pos = e+1
     }
-    return out + escapeHtml(text.slice(pos))
+    return out+escapeHtml(text.slice(pos))
 }
 
 function collectRanges(q, matches) {
@@ -89,9 +96,11 @@ function collectRanges(q, matches) {
     const correctIdx = q.answers.indexOf(q._correct)
 
     for (const m of matches || []) {
-        if (m.key === 'question') result.question.push(...m.indices)
-        else if (m.key === '_correct' && correctIdx !== -1) result.answers[correctIdx].push(...m.indices)
-        else if (m.key === '_wrong') {
+        if (m.key === 'question') {
+            result.question.push(...m.indices)
+        } else if (m.key === '_correct' && correctIdx !== -1) {
+            result.answers[correctIdx].push(...m.indices)
+        } else if (m.key === '_wrong') {
             const text = q._wrong[m.refIndex]
             const idx = q.answers.findIndex(a => a === text && a !== q._correct)
             if (idx !== -1) result.answers[idx].push(...m.indices)
@@ -117,7 +126,7 @@ function cardHtml(q, matches) {
 
     return `
         <article class="container-bg regular-border stack gap-md result wrap">
-            <p class="muted-color upper">${q.type ? escapeHtml(q.type) + ' · ' : ''}№${escapeHtml(String(q.id))}</p>
+            <p class="muted-color upper">${q.type ? escapeHtml(q.type)+' · ' : ''}№${escapeHtml(String(q.id))}</p>
             <h3 class="accent-color">${highlight(q.question, ranges.question)}</h3>
             <div class="stack gap-sm">${answers}</div>
         </article>`
@@ -145,16 +154,14 @@ function search(query) {
     const typeFilter = opts.type.value
     const byType = item => !typeFilter || item.type === typeFilter
 
-    if (!q) {
-        return allQuestions.filter(byType).map(item => ({ item, matches: [] }))
-    }
+    if (!q) return allQuestions.filter(byType).map(item => ({ item, matches: [] }))
 
     const found = new Map()
 
     if (opts.number.checked && /^\d+$/.test(q)) {
-        allQuestions.filter(item => String(item.id).includes(q)).forEach(item => {
-            found.set(item.id, { item, matches: [] })
-        })
+        allQuestions
+            .filter(item => String(item.id).includes(q))
+            .forEach(item => found.set(item.id, { item, matches: [] }))
     }
 
     if (opts.question.checked || opts.correct.checked || opts.wrong.checked) {
@@ -171,11 +178,10 @@ function render() {
     let items = search(query)
 
     if (opts.sort.value === 'id') {
-        items = [...items].sort((a, b) => Number(a.item.id) - Number(b.item.id))
+        items = [...items].sort((a, b) => Number(a.item.id)-Number(b.item.id))
     }
 
-    const hasQuery = query.trim().length > 0
-    stats.textContent = `${hasQuery ? items.length : 0} / ${allQuestions.length}`
+    stats.textContent = `${query.trim() ? items.length : 0} / ${allQuestions.length}`
 
     if (!items.length) {
         list.innerHTML = '<p class="muted-color h-align-center-inner">Ничего не найдено</p>'
@@ -193,7 +199,6 @@ function onSettingsChange() {
 }
 
 // --- events ---
-let timer
 input.addEventListener('input', () => {
     clearTimeout(timer)
     timer = setTimeout(render, 150)
@@ -212,7 +217,7 @@ $('quitBtn').addEventListener('click', () => {
 })
 
 // --- init ---
-fetch('../src/json/' + id + '.json')
+fetch('../src/json/'+id+'.json')
     .then(r => r.json())
     .then(data => {
         data.forEach((q, idx) => {

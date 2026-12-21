@@ -6,8 +6,8 @@ const curParam = params.get('cur')
 
 // --- seed ---
 const seedParam = params.get('seed')
-let seed = seedParam !== null && seedParam !== '' ? parseInt(seedParam) : Math.floor(Math.random() * 1000000)
-if (!Number.isFinite(seed)) seed = Math.floor(Math.random() * 1000000)
+let seed = seedParam !== null && seedParam !== '' ? parseInt(seedParam) : Math.floor(Math.random()*1000000)
+if (!Number.isFinite(seed)) seed = Math.floor(Math.random()*1000000)
 
 if ((seedParam === null || seedParam === '') && !curParam) {
     params.set('seed', seed)
@@ -28,25 +28,29 @@ let awaitingNext = false
 let nextQuestionTimeout = null
 
 const STORAGE_KEY = `quizState:${id_}:${seed}`
+const fastMode = $('fastMode')
 
-const $ = id => document.getElementById(id)
+function $(id) {
+    return document.getElementById(id)
+}
 
 // --- seeded RNG (mulberry32) ---
 function mulberry32(a) {
     return function () {
-        a |= 0; a = (a + 0x6D2B79F5) | 0
-        let t = Math.imul(a ^ (a >>> 15), 1 | a)
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+        a |= 0
+        a = (a+0x6D2B79F5) | 0
+        let t = Math.imul(a^(a>>>15), 1|a)
+        t = (t+Math.imul(t^(t>>>7), 61|t))^t
+        return ((t^(t>>>14))>>>0)/4294967296
     }
 }
 let rand = mulberry32(seed)
 
 function shuffle(arr) {
     const a = [...arr]
-    for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(rand() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]]
+    for (let i = a.length-1; i > 0; i--) {
+        const j = Math.floor(rand()*(i+1))
+        ;[a[i], a[j]] = [a[j], a[i]]
     }
     return a
 }
@@ -61,7 +65,7 @@ function buildPool(source, count) {
     const shuffled = shuffle(source)
     if (count <= source.length) return shuffled.slice(0, count)
 
-    let pool = []
+    const pool = []
     while (pool.length < count) pool.push(...shuffle(source))
     return pool.slice(0, count)
 }
@@ -77,7 +81,7 @@ function renderAnswers(q) {
         const label = document.createElement('label')
         label.dataset.answer = a
         label.dataset.idx = index
-		label.className = 'row clickable element-bg regular-border wrap'
+        label.className = 'row clickable element-bg regular-border wrap'
         label.textContent = a
         label.addEventListener('click', () => pickAnswer(a))
         box.appendChild(label)
@@ -104,18 +108,22 @@ function resetTimerBar() {
     bar.style.transform = 'scaleX(0)'
 }
 
+function showFinished() {
+    $('question').textContent = 'Тест завершён'
+    $('theme').textContent = ''
+    $('answers').innerHTML = ''
+    currentQuestion = null
+    updateSeedBadge()
+    saveState()
+}
+
 function loadNextFromPool(skipSave) {
     resetTimerBar()
     if (questionsPool.length === 0) {
         if (totalCount >= 999999 && !curParam) {
             questionsPool = shuffle(usingWrongPool ? allQuestions : baseQuestions)
         } else {
-            $('question').textContent = 'Тест завершён'
-            $('theme').textContent = ''
-            $('answers').innerHTML = ''
-            currentQuestion = null
-            updateSeedBadge()
-            saveState()
+            showFinished()
             return
         }
     }
@@ -155,9 +163,7 @@ function pickAnswer(chosen) {
     if (isCorrectChoice) {
         correctCount++
     } else {
-        if (!wrongQuestions.find(q => q.id === currentQuestion.id)) {
-            wrongQuestions.push(currentQuestion)
-        }
+        if (!wrongQuestions.find(q => q.id === currentQuestion.id)) wrongQuestions.push(currentQuestion)
         updateWrongBtn()
     }
     updateStats()
@@ -175,12 +181,12 @@ function pickAnswer(chosen) {
 }
 
 function animateProgressBarLerp(bar, target, alpha = 0.15) {
-    let current = (bar.value || 0) / bar.max
+    let current = (bar.value || 0)/bar.max
     function animate() {
-        current += (target - current) * alpha
-        bar.value = current * bar.max
-        if (Math.abs(current - target) > 0.005) requestAnimationFrame(animate)
-        else bar.value = target * bar.max
+        current += (target-current)*alpha
+        bar.value = current*bar.max
+        if (Math.abs(current-target) > 0.005) requestAnimationFrame(animate)
+        else bar.value = target*bar.max
     }
     animate()
 }
@@ -197,18 +203,16 @@ function updateWrongBtn() {
 
 function updateStats() {
     const bar = $('progressBar')
-    const pct = totalAnswered === 0 ? 0 : Math.round(correctCount / totalAnswered * 100)
-    const wrongCount = totalAnswered - correctCount
+    const pct = totalAnswered === 0 ? 0 : Math.round(correctCount/totalAnswered*100)
+    const wrongCount = totalAnswered-correctCount
     bar.max = 1
 
     if (totalCount >= 999999) {
-        animateProgressBarLerp(bar, totalAnswered === 0 ? 0 : correctCount / totalAnswered)
-        $('stats').textContent =
-            `${totalAnswered} - Правильных ${correctCount}, Неправильных ${wrongCount}, Точность ${pct}%`
+        animateProgressBarLerp(bar, totalAnswered === 0 ? 0 : correctCount/totalAnswered)
+        $('stats').textContent = `${totalAnswered} - Правильных ${correctCount}, Неправильных ${wrongCount}, Точность ${pct}%`
     } else {
-        animateProgressBarLerp(bar, totalAnswered / totalCount)
-        $('stats').textContent =
-            `${totalAnswered} / ${totalCount} - Правильных ${correctCount}, Неправильных ${wrongCount}, Точность ${pct}%`
+        animateProgressBarLerp(bar, totalAnswered/totalCount)
+        $('stats').textContent = `${totalAnswered} / ${totalCount} - Правильных ${correctCount}, Неправильных ${wrongCount}, Точность ${pct}%`
     }
 }
 
@@ -237,7 +241,7 @@ function restartTest() {
     const currentParams = new URLSearchParams(location.search)
 
     if (curParam === null || curParam === '') {
-        seed = Math.floor(Math.random() * 1000000)
+        seed = Math.floor(Math.random()*1000000)
         rand = mulberry32(seed)
         currentParams.set('seed', seed)
         history.replaceState(null, '', `${location.pathname}?${currentParams.toString()}`)
@@ -271,7 +275,10 @@ function restartWrong() {
 function saveState() {
     try {
         sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
-            seed, totalCount, correctCount, totalAnswered,
+            seed,
+            totalCount,
+            correctCount,
+            totalAnswered,
             usingWrongPool,
             awaitingNext,
             questionsPoolIds: questionsPool.map(q => q.id),
@@ -279,7 +286,7 @@ function saveState() {
             currentQuestionId: currentQuestion ? currentQuestion.id : null,
             allQuestionIdsSnapshot: usingWrongPool ? allQuestions.map(q => q.id) : null
         }))
-    } catch (e) { /* ignore */ }
+    } catch (e) {}
 }
 
 function resolveIds(ids) {
@@ -336,25 +343,26 @@ function isReload() {
     try {
         const entries = performance.getEntriesByType('navigation')
         if (entries && entries.length > 0) return entries[0].type === 'reload'
-    } catch (e) { /* fall through */ }
+    } catch (e) {}
     return !!(performance.navigation && performance.navigation.type === 1)
 }
 
 // --- init ---
-const fastMode = $('fastMode')
 fastMode.checked = localStorage.getItem('fastMode') === 'true'
 fastMode.addEventListener('change', () => localStorage.setItem('fastMode', fastMode.checked))
 
 $('restartBtn').addEventListener('click', restartTest)
 $('wrongBtn').addEventListener('click', restartWrong)
 $('quitBtn').addEventListener('click', () => {
-    location.href = '../subject/?id=' + id_
+    location.href = '../subject/?id='+id_
 })
 
-fetch('../src/json/' + id_ + '.json')
+fetch('../src/json/'+id_+'.json')
     .then(res => res.json())
     .then(data => {
-        data.forEach((q, idx) => { if (q.id === undefined || q.id === null) q.id = idx })
+        data.forEach((q, idx) => {
+            if (q.id === undefined || q.id === null) q.id = idx
+        })
         dataById = new Map(data.map(q => [q.id, q]))
 
         let filtered = data
