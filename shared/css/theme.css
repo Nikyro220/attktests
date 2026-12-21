@@ -1,0 +1,63 @@
+/* CHANGED: тема в духе Starfall */
+:root{color-scheme:dark;--hue:232;--neutral-sat:32%;--accent-sat:80%;--accent-l:74%;--l-bg:5%;--l-container:9%;--l-element:13%;--l-element-hover:18%;--l-border:25%;--l-text:96%;--l-text-muted:76%;--text-muted-color:hsl(var(--hue) 25% var(--l-text-muted));--button-accent-color:color-mix(in oklab,var(--accent-color) 45%,black);--badge-color:var(--text-muted-color);--radius:2px;--g1:#59a5ff;--g2:#8b7bff;--g3:#ff5f9e;--speed:18s;--font:'Onest',system-ui,sans-serif;--grad:linear-gradient(90deg,var(--g1),var(--g2),var(--g3),var(--g2),var(--g1))}
+body{font-family:var(--font);font-size:var(--base-font-size);line-height:1.5;min-height:100dvh}
+body.regular-bg,header{background:transparent}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--solid,var(--bg-color))}
+html:is([data-bg=static],[data-bg=live]) body::before{background:linear-gradient(135deg,color-mix(in srgb,var(--g1) 30%,var(--bg-color)),color-mix(in srgb,var(--g2) 14%,var(--bg-color)) 50%,color-mix(in srgb,var(--g3) 28%,var(--bg-color)))}
+html[data-bg=live] body::before{background-size:300% 300%;animation:flow var(--speed) ease-in-out infinite alternate}
+h1,h2{font-family:'Unbounded',var(--font);line-height:1.3;font-weight:600}
+#question,html:not([data-font=onest]) :is(h1,h2){font-family:var(--font)}
+:is(button,.row,.card,input:not([type=checkbox],[type=range]),select,.st-dialog,.st-chip,.st-preview,.st-sec,progress){border-radius:var(--radius)!important}
+.card{border:1px solid var(--border-color);max-width:640px}
+#answers label{min-height:48px;box-sizing:border-box}
+html[data-fx="1"] :is(h1,h2:not(#question)){background:linear-gradient(90deg,color-mix(in srgb,var(--g1) 65%,#fff),color-mix(in srgb,var(--g2) 65%,#fff),color-mix(in srgb,var(--g3) 65%,#fff),color-mix(in srgb,var(--g1) 65%,#fff)) 0/300%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:slide 8s linear infinite}
+html[data-fx="1"] :is(.card,.st-dialog){border:1px solid transparent;background:linear-gradient(var(--container-color),var(--container-color)) padding-box,var(--grad) border-box 0/300%;animation:slide 10s linear infinite}
+html[data-fx="1"] button:not(.secondary,.header-btn,.st-small){background:linear-gradient(#0008,#0008),var(--grad) 0/300%;animation:slide 8s linear infinite;color:#fff}
+#examTimer{font-variant-numeric:tabular-nums;font-weight:600;padding:.3em .8em;background:var(--container-color);border:1px solid var(--border-color);border-radius:var(--radius)}
+#examTimer.low{color:var(--wrong-text-color);border-color:var(--wrong-border-color)}
+header{flex-wrap:wrap;padding-top:2em}
+#seedBadge,#versionBadge{font-size:13px}
+.st-sec{border:1px solid var(--border-color);padding:.8em}
+.st-sec summary{cursor:pointer;font-weight:600}
+.st-sec[open] summary{margin-bottom:.8em}
+.st-sec>*+*{margin-top:.9em}
+.st-time{display:flex;gap:.5em}.st-time label{flex:1;flex-direction:column;align-items:stretch}.st-time input{width:100%;box-sizing:border-box}
+@keyframes flow{to{background-position:100% 100%}}
+@keyframes slide{to{background-position:300% 0}}
+@media(max-width:600px){.card{padding:1.25em 1em}.main-pad{padding:.5em}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important}}
+html[data-fx="1"] button:hover{filter:brightness(1.2)}
+header:has(#examTimer:not([hidden])){position:sticky;top:0;z-index:20;background:var(--bg-color)}
+/* CHANGED: вёрстка настроек, шестерёнка, ползунки и ответы с переливом */
+dialog.st-dialog{width:calc(100% - 1em);max-width:500px;max-height:92dvh;padding:1.25em;scrollbar-width:thin;scrollbar-color:var(--border-color) transparent}
+.st-head{position:sticky;top:-1.25em;z-index:2;background:var(--container-color);margin:-1.25em -1.25em 0;padding:1.25em 1.25em .75em}
+.st-sec label{display:flex;flex-direction:column;align-items:stretch;gap:.4em}
+.st-sec label:has([type=checkbox]){flex-direction:row;align-items:center;gap:.7em}
+.st-sec input[type=checkbox]{margin:0}
+.st-sec select{width:100%;min-height:44px}
+.st-colors{display:grid;grid-template-columns:repeat(4,1fr);gap:.6em;font-size:.85em}
+.st-time label{min-width:0}
+.st-foot button{flex:1;width:auto}
+.st-dialog input[type=color]{appearance:none;-webkit-appearance:none;width:100%;height:44px;padding:3px;border:1px solid var(--border-color);background:var(--element-color);cursor:pointer}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border:0;border-radius:var(--radius)}
+input[type=color]::-moz-color-swatch{border:0;border-radius:var(--radius)}
+.header-btn.gear{width:44px;height:44px;padding:8px;display:grid;place-items:center}
+.gear svg{width:100%;height:100%;transition:transform .5s cubic-bezier(.34,1.56,.64,1)}
+.gear:focus-visible svg,.gear:active svg{transform:rotate(120deg)}
+@media(hover:hover){.gear:hover svg{transform:rotate(120deg)}}
+@property --shift{syntax:'<percentage>';inherits:true;initial-value:0%}
+@keyframes shift{to{--shift:300%}}
+input[type=range],progress{animation:shift 6s linear infinite}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;width:100%;height:32px;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:3px;background:linear-gradient(#0006,#0006),var(--grad) var(--shift) 0/300% 100%}
+input[type=range]::-moz-range-track{height:8px;border-radius:3px;background:linear-gradient(#0006,#0006),var(--grad) var(--shift) 0/300% 100%}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;box-sizing:border-box;border:2px solid #fff;border-radius:6px;background:var(--grad) var(--shift) 0/300% 100%}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;box-sizing:border-box;border:2px solid #fff;border-radius:6px;background:var(--grad) var(--shift) 0/300% 100%}
+progress::-webkit-progress-value{background:var(--grad) var(--shift) 0/300% 100%}
+progress::-moz-progress-bar{background:var(--grad) var(--shift) 0/300% 100%}
+html[data-fx="1"] #timerBar{background:var(--grad) 0/300%;animation:slide 4s linear infinite}
+.correct-bg,.st-chip.ok{--h:var(--correct-hue)}
+.wrong-bg,.st-chip.bad{--h:var(--wrong-hue)}
+.unsure-bg,.st-chip.unsure{--h:var(--unsure-hue)}
+html[data-fx="1"] :is(.correct-bg,.wrong-bg,.unsure-bg,.st-chip.ok,.st-chip.bad,.st-chip.unsure){background:linear-gradient(100deg,hsl(var(--h) 65% 15%),hsl(var(--h) 68% 31%),hsl(var(--h) 65% 15%)) 0/300% 100%;color:#fff;border-color:hsl(var(--h) 70% 50%);animation:slide 4s linear infinite}

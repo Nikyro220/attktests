@@ -109,6 +109,7 @@ function resetTimerBar() {
 }
 
 function showFinished() {
+    stopExam(true) // CHANGED: таймер
     $('question').textContent = 'Тест завершён'
     $('theme').textContent = ''
     $('answers').innerHTML = ''
@@ -140,7 +141,7 @@ function loadNextFromPool(skipSave) {
 }
 
 function pickAnswer(chosen) {
-    if (awaitingNext) return
+    if (awaitingNext || expired) return
 
     const labels = document.querySelectorAll('#answers label')
     labels.forEach(l => l.classList.add('disabled'))
@@ -252,6 +253,7 @@ function restartTest() {
     questionsPool = buildPool(baseQuestions, totalCount)
     updateStats()
     loadNextFromPool()
+    startExam(false) // CHANGED: таймер
 }
 
 function restartWrong() {
@@ -269,6 +271,7 @@ function restartWrong() {
     questionsPool = buildPool(allQuestions, totalCount)
     updateStats()
     loadNextFromPool()
+    startExam(false) // CHANGED: таймер
 }
 
 // --- state persistence ---
@@ -375,11 +378,64 @@ fetch('../src/json/'+id_+'.json')
 
         if (curParam !== null && curParam !== '') totalCount = 1
 
-        if (isReload() && restoreState()) return
+        if (isReload() && restoreState()) return startExam(true) // CHANGED: таймер
 
         try { sessionStorage.removeItem(STORAGE_KEY) } catch (e) {}
         questionsPool = buildPool(baseQuestions, totalCount)
         updateStats()
         loadNextFromPool()
+        startExam(false)
     })
     .catch(err => console.error('Ошибка:', err))
+
+// CHANGED: таймер экзамена
+var examTick = null
+var expired = false
+
+function stopExam(clear) {
+    clearInterval(examTick)
+    if (clear) try { sessionStorage.removeItem(STORAGE_KEY+':end') } catch (e) {}
+}
+
+function startExam(reload) {
+    stopExam()
+    expired = false
+    $('result').textContent = ''
+    if (curParam) return
+    let el = $('examTimer')
+    if (!el) {
+        el = document.createElement('span')
+        el.id = 'examTimer'
+        document.querySelector('header').prepend(el)
+    }
+    el.classList.remove('low')
+    let end = null
+    try { if (reload) end = sessionStorage.getItem(STORAGE_KEY+':end') } catch (e) {}
+    if (reload && !currentQuestion) { el.hidden = true; return }
+    el.hidden = false
+    if (!end) {
+        end = localStorage.getItem('examInf') !== 'false' ? 'inf' : Date.now()+(parseInt(localStorage.getItem('examTime')) || 2700)*1000
+        try { sessionStorage.setItem(STORAGE_KEY+':end', end) } catch (e) {}
+    }
+    if (end === 'inf') { el.textContent = 'inf'; return }
+    const tick = () => {
+        const left = Math.max(0, Math.ceil((end-Date.now())/1000))
+        el.textContent = [left/3600, left%3600/60, left%60].map(n => String(Math.floor(n)).padStart(2, '0')).join(':')
+        el.classList.toggle('low', left <= 60)
+        if (!left) endExam()
+    }
+    examTick = setInterval(tick, 250)
+    tick()
+}
+
+function endExam() {
+    expired = true
+    clearNextTimer()
+    awaitingNext = false
+    resetTimerBar()
+    questionsPool = []
+    const total = totalCount >= 999999 ? totalAnswered : totalCount
+    showFinished()
+    $('question').textContent = 'Время вышло — экзамен закончен'
+    $('result').textContent = `Итог: ${correctCount} из ${total}, без ответа: ${total-totalAnswered}`
+}

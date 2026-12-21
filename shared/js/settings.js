@@ -190,14 +190,6 @@
 
     function buildDialog() {
         const dialog = document.createElement('dialog')
-        const mq = window.matchMedia('(max-width: 600px)')
-        function applyMobile() {
-            dialog.style.paddingLeft = mq.matches ? '4.5em' : ''
-            dialog.style.overscrollBehavior = mq.matches ? 'contain' : ''
-        }
-        applyMobile()
-        mq.addEventListener('change', applyMobile)
-
         dialog.className = 'st-dialog'
         dialog.innerHTML = `
             <div class="st-head">
@@ -268,9 +260,13 @@
 
         window.openSettings = () => dialog.showModal()
         document.addEventListener('click', e => {
-            if (e.target.closest('[data-open-settings]')) {
+            const btn = e.target.closest('[data-open-settings]')
+            if (btn) {
                 e.preventDefault()
-                dialog.showModal()
+                // CHANGED: шестерёнка проворачивается перед открытием
+                const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+                if (!still) btn.querySelector('svg')?.animate({ transform: ['rotate(0deg)', 'rotate(180deg)'] }, { duration: 450, easing: 'cubic-bezier(.34,1.56,.64,1)' })
+                setTimeout(() => dialog.open || dialog.showModal(), still ? 0 : 280)
             }
         })
     }
