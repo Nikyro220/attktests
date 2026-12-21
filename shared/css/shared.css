@@ -1,0 +1,97 @@
+html, body {
+    min-height: 100%;
+    margin: 0;
+}
+
+html, body, header {
+    background-color: var(--bg-color);
+    color: var(--text-color);
+}
+
+h1, h2, h3, p {
+    margin: 0;
+}
+
+h1 {
+    font-size: var(--h1-size);
+}
+
+h2 {
+    font-size: var(--h2-size);
+}
+
+footer {
+    background: transparent;
+    font-size: 0.85em;
+}
+
+button {
+    width: 100%;
+    padding: 0.7em 1.5em;
+    border: none;
+    border-radius: 2px;
+    font-family: inherit;
+    font-size: 1em;
+    font-weight: 500;
+    cursor: pointer;
+    background-color: var(--button-accent-color);
+    color: var(--text-color);
+    transition: background-color 0.2s ease;
+}
+
+button:hover {
+    background-color: var(--button-accent-hover-color);
+}
+
+button.secondary {
+    background-color: var(--element-color);
+    border: 1px solid var(--border-color);
+}
+
+button.secondary:hover {
+    background-color: var(--element-hover-color);
+}
+
+input[type="number"], select {
+    background-color: var(--element-color);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    padding: 0.6em;
+    border-radius: 2px;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+input[type="number"] {
+    width: 80px;
+}
+
+input[type="checkbox"] {
+    accent-color: var(--accent-color);
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+}
+
+header {
+    padding: 0.5em 1em;
+    box-sizing: border-box;
+}
+
+.header-btn {
+    width: auto;
+    padding: 0.4em 1em;
+    font-size: 0.85em;
+    background-color: var(--element-color);
+    border: 1px solid var(--border-color);
+}
+
+.header-btn:hover {
+    background-color: var(--element-hover-color);
+}

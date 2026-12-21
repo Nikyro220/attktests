@@ -1,0 +1,377 @@
+const params = new URLSearchParams(location.search)
+const id_ = params.get('id')
+const themes = params.get('themes')
+let totalCount = parseInt(params.get('count')) || 10
+const curParam = params.get('cur')
+
+// --- seed ---
+const seedParam = params.get('seed')
+let seed = seedParam !== null && seedParam !== '' ? parseInt(seedParam) : Math.floor(Math.random() * 1000000)
+if (!Number.isFinite(seed)) seed = Math.floor(Math.random() * 1000000)
+
+if ((seedParam === null || seedParam === '') && !curParam) {
+    params.set('seed', seed)
+    history.replaceState(null, '', `${location.pathname}?${params.toString()}`)
+}
+
+let questionsPool = []
+let allQuestions = []
+let baseQuestions = []
+let dataById = new Map()
+let correctAnswer = ''
+let currentQuestion = null
+let wrongQuestions = []
+let correctCount = 0
+let totalAnswered = 0
+let usingWrongPool = false
+let awaitingNext = false
+let nextQuestionTimeout = null
+
+const STORAGE_KEY = `quizState:${id_}:${seed}`
+
+const $ = id => document.getElementById(id)
+
+// --- seeded RNG (mulberry32) ---
+function mulberry32(a) {
+    return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0
+        let t = Math.imul(a ^ (a >>> 15), 1 | a)
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+    }
+}
+let rand = mulberry32(seed)
+
+function shuffle(arr) {
+    const a = [...arr]
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]]
+    }
+    return a
+}
+
+function buildPool(source, count) {
+    if (curParam !== null && curParam !== '') {
+        const q = source.find(q => String(q.id) === String(curParam))
+        return q ? [q] : []
+    }
+    if (count >= 999999) return shuffle(source)
+
+    const shuffled = shuffle(source)
+    if (count <= source.length) return shuffled.slice(0, count)
+
+    let pool = []
+    while (pool.length < count) pool.push(...shuffle(source))
+    return pool.slice(0, count)
+}
+
+function getCorrectAnswer(q) {
+    return q.correct || q.answer || q.answers[0]
+}
+
+function renderAnswers(q) {
+    const box = $('answers')
+    box.innerHTML = ''
+    shuffle(q.answers).forEach((a, index) => {
+        const label = document.createElement('label')
+        label.dataset.answer = a
+        label.dataset.idx = index
+		label.className = 'row clickable element-bg regular-border wrap'
+        label.textContent = a
+        label.addEventListener('click', () => pickAnswer(a))
+        box.appendChild(label)
+    })
+}
+
+function setState(label, state) {
+    label.classList.remove('element-bg', 'regular-border', 'clickable')
+    label.classList.add(`${state}-bg`, `${state}-border`, `${state}-color`)
+}
+
+function startTimerBar(ms) {
+    const bar = $('timerBar')
+    bar.style.transition = 'none'
+    bar.style.transform = 'scaleX(1)'
+    bar.getBoundingClientRect()
+    bar.style.transition = `transform ${ms}ms linear`
+    bar.style.transform = 'scaleX(0)'
+}
+
+function resetTimerBar() {
+    const bar = $('timerBar')
+    bar.style.transition = 'none'
+    bar.style.transform = 'scaleX(0)'
+}
+
+function loadNextFromPool(skipSave) {
+    resetTimerBar()
+    if (questionsPool.length === 0) {
+        if (totalCount >= 999999 && !curParam) {
+            questionsPool = shuffle(usingWrongPool ? allQuestions : baseQuestions)
+        } else {
+            $('question').textContent = 'Тест завершён'
+            $('theme').textContent = ''
+            $('answers').innerHTML = ''
+            currentQuestion = null
+            updateSeedBadge()
+            saveState()
+            return
+        }
+    }
+
+    const q = questionsPool.pop()
+    currentQuestion = q
+    correctAnswer = getCorrectAnswer(q)
+    $('theme').textContent = q.type || ''
+    $('question').textContent = q.question
+    renderAnswers(q)
+
+    updateSeedBadge()
+    if (!skipSave) saveState()
+}
+
+function pickAnswer(chosen) {
+    if (awaitingNext) return
+
+    const labels = document.querySelectorAll('#answers label')
+    labels.forEach(l => l.classList.add('disabled'))
+
+    const answersArr = currentQuestion ? currentQuestion.answers : []
+    const hasDuplicates = answersArr.filter(item => item === correctAnswer).length > 1
+    const isCorrectChoice = chosen === correctAnswer
+
+    labels.forEach(label => {
+        const val = label.dataset.answer
+        if (hasDuplicates && val === correctAnswer) {
+            setState(label, 'unsure')
+        } else {
+            if (val === correctAnswer) setState(label, 'correct')
+            if (val === chosen && val !== correctAnswer) setState(label, 'wrong')
+        }
+    })
+
+    totalAnswered++
+    if (isCorrectChoice) {
+        correctCount++
+    } else {
+        if (!wrongQuestions.find(q => q.id === currentQuestion.id)) {
+            wrongQuestions.push(currentQuestion)
+        }
+        updateWrongBtn()
+    }
+    updateStats()
+    awaitingNext = true
+    saveState()
+
+    const delay = localStorage.getItem('fastMode') === 'true' ? 700 : 3000
+    startTimerBar(delay)
+
+    if (nextQuestionTimeout) clearTimeout(nextQuestionTimeout)
+    nextQuestionTimeout = setTimeout(() => {
+        awaitingNext = false
+        loadNextFromPool()
+    }, delay)
+}
+
+function animateProgressBarLerp(bar, target, alpha = 0.15) {
+    let current = (bar.value || 0) / bar.max
+    function animate() {
+        current += (target - current) * alpha
+        bar.value = current * bar.max
+        if (Math.abs(current - target) > 0.005) requestAnimationFrame(animate)
+        else bar.value = target * bar.max
+    }
+    animate()
+}
+
+function updateWrongBtn() {
+    const btn = $('wrongBtn')
+    if (wrongQuestions.length > 0 && !curParam) {
+        btn.textContent = `Повторить проблемные вопросы (${wrongQuestions.length})`
+        btn.hidden = false
+    } else {
+        btn.hidden = true
+    }
+}
+
+function updateStats() {
+    const bar = $('progressBar')
+    const pct = totalAnswered === 0 ? 0 : Math.round(correctCount / totalAnswered * 100)
+    const wrongCount = totalAnswered - correctCount
+    bar.max = 1
+
+    if (totalCount >= 999999) {
+        animateProgressBarLerp(bar, totalAnswered === 0 ? 0 : correctCount / totalAnswered)
+        $('stats').textContent =
+            `${totalAnswered} - Правильных ${correctCount}, Неправильных ${wrongCount}, Точность ${pct}%`
+    } else {
+        animateProgressBarLerp(bar, totalAnswered / totalCount)
+        $('stats').textContent =
+            `${totalAnswered} / ${totalCount} - Правильных ${correctCount}, Неправильных ${wrongCount}, Точность ${pct}%`
+    }
+}
+
+function updateSeedBadge() {
+    const qId = currentQuestion ? currentQuestion.id : '-'
+    $('seedBadge').textContent = `Тест S${seed}Q${totalAnswered}I${qId}`
+}
+
+function clearNextTimer() {
+    if (nextQuestionTimeout) {
+        clearTimeout(nextQuestionTimeout)
+        nextQuestionTimeout = null
+    }
+}
+
+function restartTest() {
+    clearNextTimer()
+
+    correctCount = 0
+    totalAnswered = 0
+    wrongQuestions = []
+    usingWrongPool = false
+    awaitingNext = false
+    updateWrongBtn()
+
+    const currentParams = new URLSearchParams(location.search)
+
+    if (curParam === null || curParam === '') {
+        seed = Math.floor(Math.random() * 1000000)
+        rand = mulberry32(seed)
+        currentParams.set('seed', seed)
+        history.replaceState(null, '', `${location.pathname}?${currentParams.toString()}`)
+    }
+
+    totalCount = curParam ? 1 : (parseInt(currentParams.get('count')) || 10)
+
+    questionsPool = buildPool(baseQuestions, totalCount)
+    updateStats()
+    loadNextFromPool()
+}
+
+function restartWrong() {
+    clearNextTimer()
+    if (wrongQuestions.length === 0 || curParam) return
+
+    correctCount = 0
+    totalAnswered = 0
+    totalCount = wrongQuestions.length
+    allQuestions = [...wrongQuestions]
+    usingWrongPool = true
+    awaitingNext = false
+    wrongQuestions = []
+    updateWrongBtn()
+    questionsPool = buildPool(allQuestions, totalCount)
+    updateStats()
+    loadNextFromPool()
+}
+
+// --- state persistence ---
+function saveState() {
+    try {
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
+            seed, totalCount, correctCount, totalAnswered,
+            usingWrongPool,
+            awaitingNext,
+            questionsPoolIds: questionsPool.map(q => q.id),
+            wrongQuestionIds: wrongQuestions.map(q => q.id),
+            currentQuestionId: currentQuestion ? currentQuestion.id : null,
+            allQuestionIdsSnapshot: usingWrongPool ? allQuestions.map(q => q.id) : null
+        }))
+    } catch (e) { /* ignore */ }
+}
+
+function resolveIds(ids) {
+    return (ids || []).map(id => dataById.get(id)).filter(Boolean)
+}
+
+function restoreState() {
+    if (curParam) return false
+    let state
+    try {
+        const raw = sessionStorage.getItem(STORAGE_KEY)
+        if (!raw) return false
+        state = JSON.parse(raw)
+    } catch (e) {
+        return false
+    }
+    if (!state) return false
+
+    totalCount = state.totalCount
+    correctCount = state.correctCount
+    totalAnswered = state.totalAnswered
+    usingWrongPool = !!state.usingWrongPool
+    awaitingNext = !!state.awaitingNext
+
+    questionsPool = resolveIds(state.questionsPoolIds)
+    wrongQuestions = resolveIds(state.wrongQuestionIds)
+    currentQuestion = state.currentQuestionId != null ? (dataById.get(state.currentQuestionId) || null) : null
+    correctAnswer = currentQuestion ? getCorrectAnswer(currentQuestion) : ''
+
+    if (usingWrongPool && state.allQuestionIdsSnapshot) {
+        allQuestions = resolveIds(state.allQuestionIdsSnapshot)
+    }
+
+    updateWrongBtn()
+    updateStats()
+
+    if (currentQuestion) {
+        if (awaitingNext) {
+            awaitingNext = false
+            loadNextFromPool(true)
+            return true
+        }
+        $('theme').textContent = currentQuestion.type || ''
+        $('question').textContent = currentQuestion.question
+        renderAnswers(currentQuestion)
+    } else {
+        $('question').textContent = 'Тест завершён'
+    }
+    updateSeedBadge()
+    return true
+}
+
+function isReload() {
+    try {
+        const entries = performance.getEntriesByType('navigation')
+        if (entries && entries.length > 0) return entries[0].type === 'reload'
+    } catch (e) { /* fall through */ }
+    return !!(performance.navigation && performance.navigation.type === 1)
+}
+
+// --- init ---
+const fastMode = $('fastMode')
+fastMode.checked = localStorage.getItem('fastMode') === 'true'
+fastMode.addEventListener('change', () => localStorage.setItem('fastMode', fastMode.checked))
+
+$('restartBtn').addEventListener('click', restartTest)
+$('wrongBtn').addEventListener('click', restartWrong)
+$('quitBtn').addEventListener('click', () => {
+    location.href = '../subject/?id=' + id_
+})
+
+fetch('../src/json/' + id_ + '.json')
+    .then(res => res.json())
+    .then(data => {
+        data.forEach((q, idx) => { if (q.id === undefined || q.id === null) q.id = idx })
+        dataById = new Map(data.map(q => [q.id, q]))
+
+        let filtered = data
+        if (themes && themes !== 'all') {
+            const selected = new Set(themes.split(','))
+            filtered = data.filter(q => selected.has(q.type))
+        }
+        allQuestions = filtered
+        baseQuestions = filtered
+
+        if (curParam !== null && curParam !== '') totalCount = 1
+
+        if (isReload() && restoreState()) return
+
+        try { sessionStorage.removeItem(STORAGE_KEY) } catch (e) {}
+        questionsPool = buildPool(baseQuestions, totalCount)
+        updateStats()
+        loadNextFromPool()
+    })
+    .catch(err => console.error('Ошибка:', err))

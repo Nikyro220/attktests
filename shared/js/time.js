@@ -1,0 +1,53 @@
+const tip = document.createElement('div');
+tip.style.cssText = `
+    position:fixed;
+    display:none;
+    background:#222;
+    color:#fff;
+    padding:4px 8px;
+    border-radius:6px;
+    font-size:13px;
+    pointer-events:none;
+`;
+document.body.append(tip);
+
+let current = null;
+
+function getText(el, target) {
+    const diff = target - new Date();
+
+    if (diff <= 0) {
+        const past = el.dataset.labelPast;
+        return past ? `${past} ${target.toLocaleString('ru-RU')}` : target.toLocaleString('ru-RU');
+    }
+
+    const label = el.dataset.label || 'Осталось:';
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor(diff % 86400000 / 3600000);
+    const m = Math.floor(diff % 3600000 / 60000);
+    const s = Math.floor(diff % 60000 / 1000);
+    return `${label} ${d}д ${h}ч ${m}м ${s}с`;
+}
+
+document.querySelectorAll('time[datetime]').forEach(el => {
+    const target = new Date(el.getAttribute('datetime'));
+    if (isNaN(target)) return;
+
+    el.onmouseenter = () => {
+        current = { el, target };
+        tip.style.display = 'block';
+        tip.textContent = getText(el, target);
+    };
+    el.onmousemove = e => {
+        tip.style.left = e.clientX + 12 + 'px';
+        tip.style.top = e.clientY + 16 + 'px';
+    };
+    el.onmouseleave = () => {
+        current = null;
+        tip.style.display = 'none';
+    };
+});
+
+setInterval(() => {
+    if (current) tip.textContent = getText(current.el, current.target);
+}, 1000);

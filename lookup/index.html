@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../shared/css/colors.css">
+    <link rel="stylesheet" href="../shared/css/classes.css">
+    <link rel="stylesheet" href="../shared/css/shared.css">
+    <link rel="stylesheet" href="./style.css">
+    <title>Поиск</title>
+</head>
+<body class="regular-bg regular-color">
+	<header class="row h-align-center-inner">
+		<seed id="seedBadge" class="badge-color">Ответы</seed>
+		<button type="button" class="header-btn" data-open-settings>Настройки</button>
+		<version id="versionBadge" class="badge-color"></version>
+	</header>
+
+    <main class="lookup stack gap-md">
+        <input type="text" id="searchInput" class="element-bg regular-border" placeholder="Поиск по вопросам и ответам..." autocomplete="off" spellcheck="false">
+
+        <details class="element-bg regular-border settings">
+            <summary class="row between no-padding small clickable">
+                <span>Настройки поиска</span>
+                <button type="button" id="resetBtn" class="reset-btn">Сбросить настройки</button>
+            </summary>
+
+            <div class="stack gap-md settings-body">
+                <div class="stack gap-sm">
+                    <p class="muted-color upper">Искать в</p>
+                    <label class="row no-padding clickable small"><input type="checkbox" id="optQuestion" checked> в тексте вопроса</label>
+                    <label class="row no-padding clickable small"><input type="checkbox" id="optCorrect" checked> в правильном ответе</label>
+                    <label class="row no-padding clickable small"><input type="checkbox" id="optWrong" checked> в неверных ответах</label>
+                    <label class="row no-padding clickable small"><input type="checkbox" id="optNumber"> по номеру вопроса</label>
+                </div>
+
+                <div class="stack gap-sm">
+                    <p class="muted-color upper">Параметры</p>
+                    <label class="row between no-padding small">Точность
+                        <select id="optPrecision">
+                            <option value="0.15">Строгая</option>
+                            <option value="0.35" selected>Обычная</option>
+                            <option value="0.5">Нечёткая</option>
+                        </select>
+                    </label>
+                    <label class="row between no-padding small">Тема
+                        <select id="optType">
+                            <option value="">Все темы</option>
+                        </select>
+                    </label>
+                    <label class="row between no-padding small">Сортировка
+                        <select id="optSort">
+                            <option value="relevance" selected>По релевантности</option>
+                            <option value="id">По номеру</option>
+                        </select>
+                    </label>
+                    <label class="row no-padding clickable small"><input type="checkbox" id="optOnlyCorrect"> показывать только правильные ответы</label>
+                    <label class="row no-padding clickable small"><input type="checkbox" id="optCase"> учитывать регистр</label>
+                </div>
+            </div>
+        </details>
+
+        <p id="statsLine" class="muted-color small"></p>
+        <div id="cardList" class="list stack gap-md"></div>
+        <button id="quitBtn" type="button" class="secondary">Выйти</button>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js"></script>
+    <script src="./script.js"></script>
+    <script src="../shared/js/version.js"></script>
+    <script src="../shared/js/settings.js"></script>
+</body>
+</html>

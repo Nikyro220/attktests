@@ -1,46 +1,65 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
-<meta charset="UTF-8">
-<title>ATTK Tests</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="./style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="./shared/css/colors.css">
+    <link rel="stylesheet" href="./shared/css/classes.css">
+    <link rel="stylesheet" href="./shared/css/shared.css">
+    <link rel="stylesheet" href="./style.css">
+    <title>ATTK Tests</title>
 </head>
-<body>
-  <version id="versionBadge">v2b11</version>
-<div class="centered">
-  <h1>Тестирование</h1>
+<body class="regular-bg regular-color">
+	<header class="row h-align-center-inner">
+		<seed id="seedBadge" class="badge-color">Главная</seed>
+		<button type="button" class="header-btn" data-open-settings>Настройки</button>
+		<version id="versionBadge" class="badge-color"></version>
+	</header>
+	
+	<main class="grid full-width min-full-height h-align-center-inner v-align-center-inner main-pad">
+        <div class="card wrap stack gap-lg divided container-bg shadow h-align-left-inner headings-center">
 
-  <a href="./subject.html?id=PM02"><button class="type">Пройти тестирование по ПМ02</button></a>
-  <a href="./subject.html?id=PM03"><button class="type">Пройти тестирование по ПМ03</button></a>
+            <section class="stack gap-md">
+                <h2 class="accent-color">Тестирование</h2>
+                <a href="./subject/?id=PM04RO04"><button>Пройти тестирование по ПМ04 РО04</button></a>
+                <p>На выполнение теста отводится 45 минут.</p>
+				<p>Количество вопросов - 30 (из 300 возможных).</p>
+            </section>
 
-  <p>На выполнение теста отводится 45 минут. Количество вопросов — 30 (из 300 возможных).</p>
+            <section class="stack gap-md">
+                <h2 class="accent-color">Ответы</h2>
+                <p class="correct-color">В каждом списке ответов правильным является всегда первый вариант</p>
+                <a href="./src/raw/132ПМ04РО04.docx" download><button>Скачать ответы по ПМ04 РО04</button></a>
+                <a href="./lookup/?id=PM04RO04"><button>Посмотреть ответы по ПМ04 РО04</button></a>
+            </section>
 
-  <h2>В каждом списке ответов правильным является всегда первый вариант</h2>
+            <section class="stack gap-sm">
+                <h2 class="accent-color">Расписание</h2>
+                <p>На данный момент ожидается только 1 экзамен в первом семестре - ПМ04 РО04</p>
+                <p><time datetime="2027-01-14T00:00+03:00" data-label="До консультации осталось:" data-label-past="Консультация была:">Консультация - <span class="accent-color">14 января</span> (точное время не известно)</time></p>
+                <p><time datetime="2027-01-15T09:00+03:00" data-label="До экзамена осталось:" data-label-past="Экзамен был:">Экзамен - <span class="accent-color">15 января в 9:00</span></time></p>
+                <p>По перездаче пока не ясно</p>
+                <p><time datetime="2027-07-01T00:00+03:00" data-label="До начала каникул осталось:" data-label-past="Каникулы начались:">Каникулы: с <span class="accent-color">1 июля</span></time> <time datetime="2027-09-01T00:00+03:00" data-label="До конца каникул осталось:" data-label-past="Каникулы закончились:">по <span class="accent-color">1 сентября 2027 года</span></time>.</p>
+            </section>
 
-  <a href="./ПМ02.docx" download><button class="type">Скачать ответы по ПМ02</button></a>
-  <a href="./lookup.html?id=PM02"><button class="type">Посмотреть ответы по ПМ02</button></a>
-  <a href="./ПМ03.docx" download><button class="type">Скачать ответы по ПМ03</button></a>
-  <a href="./lookup.html?id=PM03"><button class="type">Посмотреть ответы по ПМ03</button></a>
+            <section class="stack gap-md">
+                <h2 class="accent-color">Экзамены на платформе будут доступны в день проведения!</h2>
+                <p>До экзамена будет доступен только пробник</p>
+                <p class="wrong-color">Неучёба тестов — исключительно ваша проблема.</p>
+            </section>
 
-  <h1>Время</h1>
+            <footer class="stack gap-sm muted-color h-align-center-inner">
+                <p>© 2026 <strong>Lumividellir</strong> & <strong>𝒩𝒾𝓀𝓎𝓇𝑜</strong>. Все права защищены.</p>
+                <p>Сайт создан студентами для студентов на основе общедоступных материалов колледжа и предназначен исключительно для самостоятельной подготовки к учёбе.</p>
+                <p>Использование материалов во время самого экзамена не приветствуется и остаётся на совести пользователя.</p>
+                <p>Администрация сайта не несёт ответственности за последствия применения размещённых материалов.</p>
+                <p>Все материалы предоставляются «как есть» - без каких-либо гарантий.</p>
+            </footer>
 
-  <p>ПМ02 проводится 17 июня в 2 часа дня<br>
-  ПМ03 проводится 18 июня в 3 часа дня<br>
-  Перездача возможна с 25 июня (может позже)<br>
-  Каникулы: с 1 июля по 1 сентября 2025 года.</p>
-
-  <h2>Экзамены на платформе будут доступны в день проведения!</h2>
-
-  <p>Неучёба тестов — исключительно ваша проблема.</p>
-
-  <footer style="text-align: center; font-size: 0.85em; color: #ccc; border-top: 1px solid var(--border-color); padding-top: 1em;">
-    <p>© 2025 <strong>Lumividellir</strong> & <strong>𝒩𝒾𝓀𝓎𝓇𝑜</strong>. Все права защищены.</p>
-    <p>Сайт создан студентами для студентов на основе общедоступных материалов колледжа и предназначен исключительно для самостоятельной подготовки к учёбе.</p>
-    <p>Использование материалов во время самого экзамена не приветствуется и остаётся на совести пользователя.</p>
-    <p>Администрация сайта не несёт ответственности за последствия применения размещённых материалов.</p>
-    <p>Все материалы предоставляются «как есть» - без каких-либо гарантий.</p>
-  </footer>
-</div>
+        </div>
+    </main>
+    <script src="./shared/js/time.js"></script>
+    <script src="./shared/js/version.js"></script>
+    <script src="./shared/js/settings.js"></script>
 </body>
 </html>

@@ -1,0 +1,55 @@
+.card-relative {
+    position: relative;
+}
+
+#timerBar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    transform-origin: left;
+    transform: scaleX(0);
+    pointer-events: none;
+}
+
+#answers label {
+    user-select: none;
+}
+
+#answers label.disabled {
+    cursor: default;
+    pointer-events: none;
+}
+
+progress {
+    width: 100%;
+    height: 12px;
+    border: none;
+    border-radius: 2px;
+    appearance: none;
+    background-color: var(--bg-color);
+}
+
+progress::-webkit-progress-bar {
+    background-color: var(--bg-color);
+    border-radius: 2px;
+}
+
+progress::-webkit-progress-value {
+    background-color: var(--accent-color);
+    border-radius: 2px;
+}
+
+progress::-moz-progress-bar {
+    background-color: var(--accent-color);
+    border-radius: 2px;
+}
+
+#question {
+    font-weight: 500;
+}
+
+[hidden] {
+    display: none !important;
+}

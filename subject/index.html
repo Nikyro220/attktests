@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../shared/css/colors.css">
+    <link rel="stylesheet" href="../shared/css/classes.css">
+    <link rel="stylesheet" href="../shared/css/shared.css">
+    <link rel="stylesheet" href="./style.css">
+    <title>Генератор теста</title>
+</head>
+<body class="regular-bg regular-color">
+	<header class="row h-align-center-inner">
+		<seed id="seedBadge" class="badge-color">Генератор теста</seed>
+		<button type="button" class="header-btn" data-open-settings>Настройки</button>
+		<version id="versionBadge" class="badge-color"></version>
+	</header>
+
+    <main class="grid full-width full-height h-align-center-inner v-align-center-inner">
+        <div class="card stack gap-lg container-bg shadow h-align-left-inner headings-center">
+            <form id="testForm" class="stack gap-lg">
+                <h1 class="accent-color">Выберите темы:</h1>
+
+                <div id="subjects" class="stack gap-md">
+                    <div class="row clickable element-bg regular-border">
+                        <input type="checkbox" name="types" value="all">
+                        <span>все темы</span>
+                    </div>
+                </div>
+
+                <label class="row between element-bg regular-border">Количество вопросов:
+                    <div class="row no-padding">
+                        <select id="countSelect">
+                            <option value="15">15</option>
+                            <option value="30" selected>30</option>
+                            <option value="60">60</option>
+                            <option value="90">90</option>
+                            <option value="custom">Другое...</option>
+                            <option value="∞">∞</option>
+                        </select>
+                        <input type="number" id="customCount" min="1" max="300" hidden>
+                    </div>
+                </label>
+
+                <button type="submit">Начать тест</button>
+            </form>
+
+            <button id="quitBtn" type="button" class="secondary">Выйти</button>
+        </div>
+    </main>
+
+    <script src="./script.js"></script>
+    <script src="../shared/js/version.js"></script>
+    <script src="../shared/js/settings.js"></script>
+</body>
+</html>

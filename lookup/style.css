@@ -1,0 +1,88 @@
+.lookup {
+    height: 100vh;
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 1em;
+    box-sizing: border-box;
+}
+
+#searchInput {
+    width: 100%;
+    padding: 0.75em 1em;
+    box-sizing: border-box;
+    border-radius: 2px;
+    color: var(--text-color);
+    font-family: inherit;
+    font-size: 1em;
+}
+
+#searchInput:focus {
+    border-color: var(--accent-color);
+    outline: none;
+}
+
+#searchInput::placeholder {
+    color: var(--text-muted-color);
+}
+
+#statsLine {
+    text-align: right;
+    min-height: 1em;
+}
+
+.settings {
+    padding: 0.6em 0.8em;
+    border-radius: 2px;
+}
+
+.settings summary {
+    user-select: none;
+}
+
+.settings-body {
+    padding-top: 0.8em;
+}
+
+.reset-btn {
+    width: auto;
+    padding: 0.3em 0.8em;
+    font-size: 0.85em;
+    background-color: var(--element-color);
+    border: 1px solid var(--border-color);
+}
+
+.reset-btn:hover {
+    background-color: var(--element-hover-color);
+}
+
+.list {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.result {
+    padding: 1em 1.2em;
+    flex-shrink: 0;
+}
+
+.answer {
+    padding: 0.4em 0.75em;
+    border-radius: 2px;
+    line-height: 1.4;
+}
+
+mark {
+    background-color: color-mix(in srgb, var(--accent-color) 35%, transparent);
+    color: inherit;
+    border-radius: 1px;
+}
+
+.list::-webkit-scrollbar {
+    width: 4px;
+}
+
+.list::-webkit-scrollbar-thumb {
+    background-color: var(--border-color);
+    border-radius: 2px;
+}

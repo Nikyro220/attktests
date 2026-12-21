@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="../shared/css/colors.css">
+    <link rel="stylesheet" href="../shared/css/classes.css">
+    <link rel="stylesheet" href="../shared/css/shared.css">
+    <link rel="stylesheet" href="./style.css">
+    <title>Тест</title>
+</head>
+<body class="regular-bg regular-color">
+	<header class="row h-align-center-inner">
+		<seed id="seedBadge" class="badge-color">Тест</seed>
+		<button type="button" class="header-btn" data-open-settings>Настройки</button>
+		<version id="versionBadge" class="badge-color"></version>
+	</header>
+
+    <main class="grid full-width full-height v-align-center-inner">
+        <div class="card wrap card-relative stack gap-lg container-bg shadow h-align-left-inner h-align-center-outer">
+            <div id="timerBar" class="accent-bg"></div>
+
+            <section class="stack gap-md headings-center">
+                <p id="theme" class="muted-color wrap upper"></p>
+                <h2 id="question" class="accent-color wrap">Загрузка...</h2>
+            </section>
+
+            <div id="answers" class="stack gap-md"></div>
+
+            <section class="stack gap-md">
+                <p id="result"></p>
+                <p id="stats" class="muted-color wrap">Правильных: 0 из 0</p>
+                <progress id="progressBar" value="0" max="1"></progress>
+            </section>
+
+            <label class="row clickable element-bg regular-border">
+                <input type="checkbox" id="fastMode">
+                Быстрее показывать новый вопрос
+            </label>
+
+            <section class="stack gap-md">
+                <button id="restartBtn" type="button">Повторить</button>
+                <button id="wrongBtn" type="button" hidden>Повторить проблемные вопросы</button>
+                <button id="quitBtn" type="button" class="secondary">Выйти</button>
+            </section>
+        </div>
+    </main>
+
+    <script src="./script.js"></script>
+    <script src="../shared/js/version.js"></script>
+    <script src="../shared/js/settings.js"></script>
+</body>
+</html>
