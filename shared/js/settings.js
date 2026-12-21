@@ -5,8 +5,7 @@
     const CONFIG = [
         { key: 'accent', label: 'Акцентный цвет', cssVar: '--accent-color', type: 'color' },
         { key: 'hue', label: 'Оттенок темы', cssVar: '--hue', type: 'range', min: 0, max: 360, step: 1, unit: '' },
-        { key: 'accentSat', label: 'Насыщенность акцента', cssVar: '--accent-sat', type: 'range', min: 0, max: 100, step: 1, unit: '%',
-          also: [{ cssVar: '--neutral-sat', factor: 0.4, unit: '%' }] },
+        { key: 'accentSat', label: 'Насыщенность акцента', cssVar: '--accent-sat', type: 'range', min: 0, max: 100, step: 1, unit: '%', also: [{ cssVar: '--neutral-sat', factor: 0.4, unit: '%' }] },
         { key: 'accentL', label: 'Яркость акцента', cssVar: '--accent-l', type: 'range', min: 30, max: 85, step: 1, unit: '%' },
         { key: 'bgL', label: 'Яркость фона', cssVar: '--l-bg', type: 'range', min: 4, max: 40, step: 1, unit: '%' },
         { key: 'containerL', label: 'Яркость карточки', cssVar: '--l-container', type: 'range', min: 8, max: 45, step: 1, unit: '%' },
@@ -20,34 +19,39 @@
 
     const THEME_KEYS = ['hue', 'accentSat', 'accentL']
     const accentCfg = CONFIG[0]
-    const byKey = k => CONFIG.find(c => c.key === k)
     const defaults = {}
-    let saved = {}
     const controls = {}
+    let saved = {}
+
+    function byKey(k) {
+        return CONFIG.find(c => c.key === k)
+    }
 
     function rgbToHex(rgb) {
         const m = rgb.match(/[\d.]+/g)
         if (!m || m.length < 3) return '#8a7ad6'
-        return '#' + m.slice(0, 3).map(n => Math.round(parseFloat(n)).toString(16).padStart(2, '0')).join('')
+        return '#'+m.slice(0, 3).map(n => Math.round(parseFloat(n)).toString(16).padStart(2, '0')).join('')
     }
 
     function hexToHsl(hex) {
-        const r = parseInt(hex.slice(1, 3), 16) / 255
-        const g = parseInt(hex.slice(3, 5), 16) / 255
-        const b = parseInt(hex.slice(5, 7), 16) / 255
-        const max = Math.max(r, g, b), min = Math.min(r, g, b)
-        const l = (max + min) / 2
-        const d = max - min
-        let h = 0, s = 0
+        const r = parseInt(hex.slice(1, 3), 16)/255
+        const g = parseInt(hex.slice(3, 5), 16)/255
+        const b = parseInt(hex.slice(5, 7), 16)/255
+        const max = Math.max(r, g, b)
+        const min = Math.min(r, g, b)
+        const l = (max+min)/2
+        const d = max-min
+        let h = 0
+        let s = 0
         if (d) {
-            s = d / (1 - Math.abs(2 * l - 1))
-            if (max === r) h = ((g - b) / d) % 6
-            else if (max === g) h = (b - r) / d + 2
-            else h = (r - g) / d + 4
+            s = d/(1-Math.abs(2*l-1))
+            if (max === r) h = ((g-b)/d)%6
+            else if (max === g) h = (b-r)/d+2
+            else h = (r-g)/d+4
             h *= 60
             if (h < 0) h += 360
         }
-        return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) }
+        return { h: Math.round(h), s: Math.round(s*100), l: Math.round(l*100) }
     }
 
     function computedAccentHex() {
@@ -70,9 +74,7 @@
         const accentHex = computedAccentHex()
         const cs = getComputedStyle(root)
         CONFIG.forEach(c => {
-            defaults[c.key] = c.type === 'color'
-                ? accentHex
-                : String(parseFloat(cs.getPropertyValue(c.cssVar)))
+            defaults[c.key] = c.type === 'color' ? accentHex : String(parseFloat(cs.getPropertyValue(c.cssVar)))
         })
     }
 
@@ -94,7 +96,7 @@
         if (has) root.style.setProperty(c.cssVar, saved[c.key] + c.unit)
         else root.style.removeProperty(c.cssVar)
         ;(c.also || []).forEach(a => {
-            if (has) root.style.setProperty(a.cssVar, (parseFloat(saved[c.key]) * a.factor).toFixed(1) + a.unit)
+            if (has) root.style.setProperty(a.cssVar, (parseFloat(saved[c.key])*a.factor).toFixed(1) + a.unit)
             else root.style.removeProperty(a.cssVar)
         })
     }
@@ -188,13 +190,14 @@
 
     function buildDialog() {
         const dialog = document.createElement('dialog')
-		const mq = window.matchMedia('(max-width: 600px)')
-		const applyMobile = () => {
-			dialog.style.paddingLeft = mq.matches ? '4.5em' : ''
-			dialog.style.overscrollBehavior = mq.matches ? 'contain' : ''
-		}
-		applyMobile()
-		mq.addEventListener('change', applyMobile)
+        const mq = window.matchMedia('(max-width: 600px)')
+        function applyMobile() {
+            dialog.style.paddingLeft = mq.matches ? '4.5em' : ''
+            dialog.style.overscrollBehavior = mq.matches ? 'contain' : ''
+        }
+        applyMobile()
+        mq.addEventListener('change', applyMobile)
+
         dialog.className = 'st-dialog'
         dialog.innerHTML = `
             <div class="st-head">
@@ -231,16 +234,16 @@
                 </div>
                 <input type="${c.type}" ${c.type === 'range' ? `min="${c.min}" max="${c.max}" step="${c.step}"` : ''}>
             `
-			const input = row.querySelector('input')
-			const output = row.querySelector('output')
-			const reset = row.querySelector('button')
+            const input = row.querySelector('input')
+            const output = row.querySelector('output')
+            const reset = row.querySelector('button')
 
-			if (c.type === 'range') input.style.touchAction = 'pan-y'
+            if (c.type === 'range') input.style.touchAction = 'pan-y'
 
-			input.addEventListener('input', () => {
-				if (c.type === 'color') setAccentFromColor(input.value)
-				else setValue(c, input.value)
-			})
+            input.addEventListener('input', () => {
+                if (c.type === 'color') setAccentFromColor(input.value)
+                else setValue(c, input.value)
+            })
             reset.addEventListener('click', () => resetOne(c))
 
             controls[c.key] = { input, output, reset }
