@@ -36,11 +36,7 @@ progress::-webkit-progress-bar {
     border-radius: 2px;
 }
 
-progress::-webkit-progress-value {
-    background-color: var(--accent-color);
-    border-radius: 2px;
-}
-
+progress::-webkit-progress-value,
 progress::-moz-progress-bar {
     background-color: var(--accent-color);
     border-radius: 2px;

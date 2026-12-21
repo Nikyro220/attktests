@@ -1,9 +1,13 @@
 html, body {
     min-height: 100%;
     margin: 0;
+    background-color: var(--bg-color);
+    color: var(--text-color);
 }
 
-html, body, header {
+header {
+    padding: 0.5em 1em;
+    box-sizing: border-box;
     background-color: var(--bg-color);
     color: var(--text-color);
 }
@@ -43,16 +47,21 @@ button:hover {
     background-color: var(--button-accent-hover-color);
 }
 
-button.secondary {
+button.secondary,
+.header-btn,
+.reset-btn {
     background-color: var(--element-color);
     border: 1px solid var(--border-color);
 }
 
-button.secondary:hover {
+button.secondary:hover,
+.header-btn:hover,
+.reset-btn:hover {
     background-color: var(--element-hover-color);
 }
 
-input[type="number"], select {
+input[type="number"],
+select {
     background-color: var(--element-color);
     color: var(--text-color);
     border: 1px solid var(--border-color);
@@ -74,24 +83,23 @@ input[type="checkbox"] {
     cursor: pointer;
 }
 
-button:focus-visible, input:focus-visible, select:focus-visible {
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
     outline: 2px solid var(--accent-color);
     outline-offset: 2px;
 }
 
-header {
-    padding: 0.5em 1em;
-    box-sizing: border-box;
+.header-btn,
+.reset-btn {
+    width: auto;
+    font-size: 0.85em;
 }
 
 .header-btn {
-    width: auto;
     padding: 0.4em 1em;
-    font-size: 0.85em;
-    background-color: var(--element-color);
-    border: 1px solid var(--border-color);
 }
 
-.header-btn:hover {
-    background-color: var(--element-hover-color);
+.reset-btn {
+    padding: 0.3em 0.8em;
 }

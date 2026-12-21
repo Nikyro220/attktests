@@ -20,11 +20,41 @@
             <section class="stack gap-md">
                 <h1 class="accent-color">Страница не найдена</h1>
                 <a href="/"><button>Вернуться на главную</button></a>
+                <div id="fluff"></div>
             </section>
         </div>
     </main>
 
     <script src="/shared/js/version.js"></script>
     <script src="/shared/js/settings.js"></script>
+    <script>
+        const fur = [
+            "1.webp", "2.webp", "3.webp", "4.mp4", "5.gif", "6.gif", "7.gif", "8.gif", "9.webp",
+            "10.gif", "11.png", "12.webp", "13.webp", "14.webp", "15.gif", "16.gif", "17.webp", "18.webp", "19.webp",
+			"20.webp", "21.gif", "22.gif", "23.webp", "24.webp", "25.webp", "26.webp", "27.webp", "28.gif", "29.webp"
+        ];
+
+        const fluff = fur[Math.floor(Math.random()*fur.length)];
+        const meow = document.getElementById('fluff');
+        const fuzz = `/src/furry/${fluff}`;
+        const purr = 'max-width: 100%; height: auto; border-radius: 2px;';
+
+        if (fluff.endsWith('.mp4')) {
+            const paw = document.createElement('video');
+            paw.setAttribute('src', fuzz);
+            paw.autoplay = true;
+            paw.loop = true;
+            paw.muted = true;
+            paw.playsInline = true;
+            paw.setAttribute('style', purr);
+            meow.appendChild(paw);
+        } else {
+            const paw = document.createElement('img');
+            paw.setAttribute('src', fuzz);
+            paw.alt = '';
+            paw.setAttribute('style', purr);
+            meow.appendChild(paw);
+        }
+    </script>
 </body>
 </html>
