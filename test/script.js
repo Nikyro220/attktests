@@ -171,7 +171,9 @@ function pickAnswer(chosen) {
     awaitingNext = true
     saveState()
 
-    const delay = localStorage.getItem('fastMode') === 'true' ? 700 : 3000
+    let seconds = 3
+    try { seconds = JSON.parse(localStorage.getItem('settings'))?.delay || 3 } catch (e) {}
+    const delay = localStorage.getItem('fastMode') === 'true' ? 700 : seconds*1000
     startTimerBar(delay)
 
     if (nextQuestionTimeout) clearTimeout(nextQuestionTimeout)

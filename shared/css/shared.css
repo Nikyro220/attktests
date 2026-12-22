@@ -5,6 +5,11 @@ html, body {
     color: var(--text-color);
 }
 
+body {
+    font-size: var(--base-font-size);
+    line-height: var(--line-height, normal);
+}
+
 header {
     padding: 0.5em 1em;
     box-sizing: border-box;
@@ -109,7 +114,7 @@ select:focus-visible {
 
 header.row {
     width: 100%;
-    max-width: calc(600px + 2em); 
+    max-width: calc(var(--card-width, 600px) + 2em); 
     margin: 0 auto;
     padding: 2.2em 1em 0;         
     flex-wrap: wrap;
@@ -130,6 +135,15 @@ main.grid {
 
 main.grid > .card {
     justify-self: center;
+}
+
+.card {
+    max-width: var(--card-width, 600px);
+}
+
+button, select, input:not([type="checkbox"], [type="range"]),
+.card, #answers label, .st-chip, .st-preview {
+    border-radius: var(--radius, 2px);
 }
 
 .no-anim-buttons button {

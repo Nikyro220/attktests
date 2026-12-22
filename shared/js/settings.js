@@ -471,13 +471,17 @@ const CONFIG = [
 
     new Group('Размеры', [
         themeRange('fontSize', 'Размер шрифта', '--base-font-size', 0.8, 1.5, 0.05, 'em', 1),
-        themeRange('h1', 'Размер заголовка h1', '--h1-size', 1.2, 3, 0.1, 'em', 2),
-        themeRange('h2', 'Размер заголовка h2', '--h2-size', 1, 2.5, 0.1, 'em', 1.5)
+        themeRange('h1', 'Размер заголовка h1', '--h1-size', 1.2, 3, 0.1, 'em', 1.8),
+        themeRange('h2', 'Размер заголовка h2', '--h2-size', 1, 2.5, 0.1, 'em', 1.3),
+        themeRange('lineHeight', 'Межстрочный интервал', '--line-height', 1, 2, 0.1, '', 1.2),
+        themeRange('cardWidth', 'Ширина карточки', '--card-width', 400, 1000, 50, 'px', 600),
+        themeRange('radius', 'Скругление углов', '--radius', 0, 20, 1, 'px', 2)
     ]),
 
     new Group('Анимации', animationSettings, {reset: resetAnimations}),
 
     new Group('Прочее', [
+        themeRange('delay', 'Пауза перед следующим вопросом', '--answer-delay', 1, 10, 0.5, 's', 3),
         new CheckboxSetting({
             key: 'fast',
             label: 'Быстрее показывать новый вопрос',
