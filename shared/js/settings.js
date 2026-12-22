@@ -401,7 +401,7 @@ const accentSetting = colorVar('accent', 'Акцентный цвет', '--accen
 const ANIMATIONS = [
     {key: 'buttons', label: 'Плавная подсветка кнопок'},
     {key: 'gear', label: 'Задержка при открытии настроек'},
-    {key: 'arrow', label: 'Поворот стрелки в цветах'},
+    {key: 'arrow', label: 'Поворот стрелок настроек'},
     {key: 'timer', label: 'Полоска до следующего вопроса'},
     {key: 'progress', label: 'Плавный прогресс теста'},
     {key: 'rgb', label: 'ЛГБТ рамка кнопок', off: true},
