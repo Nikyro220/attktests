@@ -182,6 +182,10 @@ function pickAnswer(chosen) {
 }
 
 function animateProgressBarLerp(bar, target, alpha = 0.15) {
+    if (document.documentElement.classList.contains('no-anim-progress')) {
+        bar.value = target*bar.max
+        return
+    }
     let current = (bar.value || 0)/bar.max
     function animate() {
         current += (target-current)*alpha

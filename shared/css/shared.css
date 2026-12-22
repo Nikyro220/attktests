@@ -131,13 +131,23 @@ main.grid > .card {
     justify-self: center;
 }
 
-.no-anim *,
-.no-anim *::before,
-.no-anim *::after {
+.no-anim-buttons button {
     transition: none !important;
-    animation: none !important;
 }
 
-.no-anim #timerBar {
+.no-anim-arrow .st-arrow {
+    transition: none !important;
+}
+
+.no-anim-timer #timerBar {
     display: none;
+}
+
+.no-anim-buttons button:hover {
+    background-color: var(--button-accent-color);
+}
+
+.no-anim-buttons button.secondary:hover,
+.no-anim-buttons .header-btn:hover {
+    background-color: var(--element-color);
 }

@@ -184,7 +184,8 @@ class ColorSetting extends Setting {
 }
 
 class Group {
-    constructor(title, settings = [], {open = false} = {}) {
+    constructor(title, settings = [], {open = false, reset = null} = {}) {
+        this.reset = reset
         this.title = title
         this.settings = settings
         this.open = open
@@ -336,8 +337,58 @@ function colorVar(key, label, cssVar) {
 }
 
 const accentSetting = colorVar('accent', 'Акцентный цвет', '--accent-color')
-const applyNoAnim = () => root.classList.toggle('no-anim', Storage.get('noAnim') === 'true')
-applyNoAnim() 
+
+const ANIMATIONS = [
+    {key: 'buttons', label: 'Плавная подсветка кнопок'},
+    {key: 'gear', label: 'Задержка при открытии настроек'},
+    {key: 'arrow', label: 'Поворот стрелки в цветах'},
+    {key: 'timer', label: 'Полоска до следующего вопроса'},
+    {key: 'progress', label: 'Плавный прогресс теста'},
+    {key: 'rgb', label: 'RGB рамка кнопок', off: true},
+    {key: 'glow', label: 'Свечение карточки', off: true},
+    {key: 'titles', label: 'Радужные заголовки', off: true},
+    {key: 'bg', label: 'Переливающийся фон', off: true},
+    {key: 'appear', label: 'Появление страницы', off: true},
+    {key: 'answers', label: 'Анимации ответов', off: true},
+    {key: 'lift', label: 'Кнопки приподнимаются', off: true},
+    {key: 'bars', label: 'RGB полоски прогресса', off: true}
+]
+
+const animDefault = key => !ANIMATIONS.find(a => a.key === key).off
+
+function animEnabled(key) {
+    const saved = Storage.get('anim.' + key)
+    return saved ? saved === 'on' : animDefault(key)
+}
+
+function setAnim(key, on) {
+    if (on === animDefault(key)) Storage.remove('anim.' + key)
+    else Storage.set('anim.' + key, on ? 'on' : 'off')
+    root.classList.toggle('anim-' + key, on)
+    root.classList.toggle('no-anim-' + key, !on)
+}
+
+const resetAnimations = () => ANIMATIONS.forEach(a => setAnim(a.key, animDefault(a.key)))
+
+if (Storage.get('noAnim') === 'true') ANIMATIONS.forEach(a => setAnim(a.key, false))
+Storage.remove('noAnim')
+ANIMATIONS.forEach(a => setAnim(a.key, animEnabled(a.key)))
+
+const animationSettings = [
+    new CheckboxSetting({
+        key: 'animAll',
+        label: 'Все анимации',
+        get: () => ANIMATIONS.every(a => animEnabled(a.key)),
+        set: v => ANIMATIONS.forEach(a => setAnim(a.key, v))
+    }),
+    ...ANIMATIONS.map(a => new CheckboxSetting({
+        key: 'anim.' + a.key,
+        label: a.label,
+        get: () => animEnabled(a.key),
+        set: v => setAnim(a.key, v),
+        reset: () => setAnim(a.key, animDefault(a.key))
+    }))
+]
 
 const CONFIG = [
     new Group('Цвета', [
@@ -356,23 +407,9 @@ const CONFIG = [
         themeRange('h2', 'Размер заголовка h2', '--h2-size', 1, 2.5, 0.1, 'em', 1.5)
     ]),
 
+    new Group('Анимации', animationSettings, {reset: resetAnimations}),
+
     new Group('Прочее', [
-        new CheckboxSetting({
-            key: 'noAnim',
-            label: 'Отключить анимации',
-            defaultValue: false,
-            get() {
-                return Storage.get('noAnim') === 'true'
-            },
-            set(v) {
-                Storage.set('noAnim', v)
-                applyNoAnim()
-            },
-            reset() {
-                Storage.remove('noAnim')
-                applyNoAnim()
-            }
-        }),
         new CheckboxSetting({
             key: 'fast',
             label: 'Быстрее показывать новый вопрос',
@@ -394,6 +431,7 @@ function allSettings() {
 }
 
 function injectStyle() {
+    document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="/shared/css/animations.css">')
     if (document.querySelector('link[data-st-styles]')) return
     const link = document.createElement('link')
     link.rel = 'stylesheet'
@@ -649,6 +687,17 @@ function buildModal() {
         det.open = group.open
         det.innerHTML = `<summary>${group.title}</summary>`
         group.settings.forEach(s => det.appendChild(buildField(s)))
+        if (group.reset) {
+            const btn = document.createElement('button')
+            btn.type = 'button'
+            btn.className = 'st-small secondary'
+            btn.textContent = 'Сбросить анимации'
+            btn.addEventListener('click', () => {
+                group.reset()
+                refresh()
+            })
+            det.appendChild(btn)
+        }
         body.appendChild(det)
     })
 
