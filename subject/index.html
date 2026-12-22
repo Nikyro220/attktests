@@ -3,13 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="../shared/css/colors.css">
-    <link rel="stylesheet" href="../shared/css/classes.css">
-    <link rel="stylesheet" href="../shared/css/shared.css">
+    <link rel="stylesheet" href="/shared/css/colors.css">
+    <link rel="stylesheet" href="/shared/css/fonts.css">
+    <link rel="stylesheet" href="/shared/css/classes.css">
+    <link rel="stylesheet" href="/shared/css/shared.css">
     <link rel="stylesheet" href="./style.css">
     <title>Генератор теста</title>
-    <link rel="stylesheet" href="../shared/css/fonts.css">
-    <link rel="stylesheet" href="../shared/css/theme.css"><!-- CHANGED: тема и шрифты -->
 </head>
 <body class="regular-bg regular-color">
 	<header class="row h-align-center-inner">
@@ -44,6 +43,23 @@
                     </div>
                 </label>
 
+                <label class="row between element-bg regular-border">Время экзамена:
+                    <div class="row no-padding">
+                        <select id="timeSelect">
+                            <option value="1">1 мин</option>
+                            <option value="5">5 мин</option>
+                            <option value="15">15 мин</option>
+                            <option value="30">30 мин</option>
+                            <option value="45" selected>45 мин</option>
+                            <option value="60">60 мин</option>
+                            <option value="90">90 мин</option>
+                            <option value="custom">Другое...</option>
+                            <option value="∞">∞</option>
+                        </select>
+                        <input type="number" id="customTime" min="1" max="999" hidden>
+                    </div>
+                </label>
+
                 <button type="submit">Начать тест</button>
             </form>
 
@@ -51,9 +67,8 @@
         </div>
     </main>
 
+    <script src="/shared/js/version.js"></script>
+    <script type="module" src="/shared/js/settings.js"></script>
     <script src="./script.js"></script>
-    <script src="../shared/js/version.js"></script>
-    <script src="../shared/js/settings.js"></script>
-    <script src="../shared/js/look.js"></script>
 </body>
 </html>

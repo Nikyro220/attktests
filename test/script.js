@@ -253,7 +253,7 @@ function restartTest() {
     questionsPool = buildPool(baseQuestions, totalCount)
     updateStats()
     loadNextFromPool()
-    startExam(false) // CHANGED: таймер
+    startExam(false)
 }
 
 function restartWrong() {
@@ -271,7 +271,7 @@ function restartWrong() {
     questionsPool = buildPool(allQuestions, totalCount)
     updateStats()
     loadNextFromPool()
-    startExam(false) // CHANGED: таймер
+    startExam(false)
 }
 
 // --- state persistence ---
@@ -388,7 +388,6 @@ fetch('../src/json/'+id_+'.json')
     })
     .catch(err => console.error('Ошибка:', err))
 
-// CHANGED: таймер экзамена
 var examTick = null
 var expired = false
 
@@ -414,7 +413,9 @@ function startExam(reload) {
     if (reload && !currentQuestion) { el.hidden = true; return }
     el.hidden = false
     if (!end) {
-        end = localStorage.getItem('examInf') !== 'false' ? 'inf' : Date.now()+(parseInt(localStorage.getItem('examTime')) || 2700)*1000
+        // Время берётся из URL (?time=минуты или ∞), по умолчанию 45 минут.
+        const timeParam = params.get('time')
+        end = timeParam === '∞' ? 'inf' : Date.now() + (parseInt(timeParam) || 45)*60000
         try { sessionStorage.setItem(STORAGE_KEY+':end', end) } catch (e) {}
     }
     if (end === 'inf') { el.textContent = 'inf'; return }
