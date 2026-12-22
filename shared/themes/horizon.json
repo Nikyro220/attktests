@@ -1,0 +1,18 @@
+{
+  "name": "Horizon",
+  "type": "dark",
+  "colors": {
+    "bg": "#1c1e26",
+    "container": "#23252d",
+    "element": "#2d2f36",
+    "elementHover": "#383a41",
+    "border": "#45474e",
+    "text": "#d5d8da",
+    "muted": "#a7aaad",
+    "accent": "#26bbd9",
+    "button": "#1b8398",
+    "correct": "#29d398",
+    "wrong": "#e95678",
+    "unsure": "#fab795"
+  }
+}

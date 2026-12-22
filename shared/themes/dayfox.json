@@ -1,0 +1,18 @@
+{
+  "name": "Dayfox",
+  "type": "light",
+  "colors": {
+    "bg": "#f6f2ee",
+    "container": "#efeae8",
+    "element": "#e5e0e1",
+    "elementHover": "#dad4d8",
+    "border": "#cdc6cd",
+    "text": "#3d2b5a",
+    "muted": "#6b5d7f",
+    "accent": "#2848a9",
+    "button": "#1c3276",
+    "correct": "#396847",
+    "wrong": "#a5222f",
+    "unsure": "#ac5402"
+  }
+}

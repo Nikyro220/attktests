@@ -1,0 +1,18 @@
+{
+  "name": "Ayu Dark",
+  "type": "dark",
+  "colors": {
+    "bg": "#0b0e14",
+    "container": "#12151a",
+    "element": "#1b1e23",
+    "elementHover": "#26282c",
+    "border": "#333438",
+    "text": "#bfbdb6",
+    "muted": "#92918e",
+    "accent": "#53bdfa",
+    "button": "#3a84af",
+    "correct": "#7fd962",
+    "wrong": "#ea6c73",
+    "unsure": "#f9af4f"
+  }
+}

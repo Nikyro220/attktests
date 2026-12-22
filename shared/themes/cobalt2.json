@@ -1,0 +1,18 @@
+{
+  "name": "Cobalt2",
+  "type": "dark",
+  "colors": {
+    "bg": "#132738",
+    "container": "#1c3040",
+    "element": "#283a4a",
+    "elementHover": "#364756",
+    "border": "#475764",
+    "text": "#ffffff",
+    "muted": "#c4c9cd",
+    "accent": "#1460d2",
+    "button": "#0e4393",
+    "correct": "#38de21",
+    "wrong": "#ff0000",
+    "unsure": "#ffe50a"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Forest",
+  "type": "dark",
+  "colors": {
+    "bg": "#16211a",
+    "container": "#1e2921",
+    "element": "#27322b",
+    "elementHover": "#323e36",
+    "border": "#404b43",
+    "text": "#d3e0d3",
+    "muted": "#a4b0a5",
+    "accent": "#6fbf73",
+    "button": "#4e8650",
+    "correct": "#84c46a",
+    "wrong": "#e0675c",
+    "unsure": "#d9b45b"
+  }
+}

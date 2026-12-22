@@ -1,0 +1,18 @@
+{
+  "name": "Vscode Dark",
+  "type": "dark",
+  "colors": {
+    "bg": "#1f1f1f",
+    "container": "#262626",
+    "element": "#2f2f2f",
+    "elementHover": "#393939",
+    "border": "#454545",
+    "text": "#cccccc",
+    "muted": "#a1a1a1",
+    "accent": "#2472c8",
+    "button": "#19508c",
+    "correct": "#0dbc79",
+    "wrong": "#cd3131",
+    "unsure": "#e5e510"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Github Dimmed",
+  "type": "dark",
+  "colors": {
+    "bg": "#212830",
+    "container": "#282f37",
+    "element": "#313840",
+    "elementHover": "#3b424a",
+    "border": "#484e57",
+    "text": "#d1d7e0",
+    "muted": "#a5abb4",
+    "accent": "#539bf5",
+    "button": "#3a6cac",
+    "correct": "#57ab5a",
+    "wrong": "#f47067",
+    "unsure": "#c69026"
+  }
+}

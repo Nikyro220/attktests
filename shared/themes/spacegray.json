@@ -1,0 +1,18 @@
+{
+  "name": "Spacegray",
+  "type": "dark",
+  "colors": {
+    "bg": "#20242d",
+    "container": "#262a33",
+    "element": "#2d313a",
+    "elementHover": "#363a44",
+    "border": "#40454e",
+    "text": "#b3b8c3",
+    "muted": "#8e939e",
+    "accent": "#7d8fa4",
+    "button": "#586473",
+    "correct": "#87b379",
+    "wrong": "#b04b57",
+    "unsure": "#e5c179"
+  }
+}

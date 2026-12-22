@@ -1,0 +1,18 @@
+{
+  "name": "Hc Green",
+  "type": "dark",
+  "colors": {
+    "bg": "#000000",
+    "container": "#020a04",
+    "element": "#051709",
+    "elementHover": "#08260f",
+    "border": "#0b3816",
+    "text": "#33ff66",
+    "muted": "#26bf4c",
+    "accent": "#66ff99",
+    "button": "#47b26b",
+    "correct": "#33ff66",
+    "wrong": "#ff5555",
+    "unsure": "#ffee55"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Oceanic Next",
+  "type": "dark",
+  "colors": {
+    "bg": "#162c35",
+    "container": "#1d323b",
+    "element": "#253a43",
+    "elementHover": "#30434c",
+    "border": "#3b4e57",
+    "text": "#c0c5ce",
+    "muted": "#969fa8",
+    "accent": "#6699cc",
+    "button": "#476b8f",
+    "correct": "#99c794",
+    "wrong": "#ec5f67",
+    "unsure": "#fac863"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Laserwave",
+  "type": "dark",
+  "colors": {
+    "bg": "#27212e",
+    "container": "#302a36",
+    "element": "#3a3541",
+    "elementHover": "#47424d",
+    "border": "#57525c",
+    "text": "#ffffff",
+    "muted": "#c9c8cb",
+    "accent": "#eb64b9",
+    "button": "#a44682",
+    "correct": "#74dfc4",
+    "wrong": "#ff5c77",
+    "unsure": "#ffe261"
+  }
+}

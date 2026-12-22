@@ -1,0 +1,18 @@
+{
+  "name": "Rose Pine",
+  "type": "dark",
+  "colors": {
+    "bg": "#191724",
+    "container": "#211f2c",
+    "element": "#2b2937",
+    "elementHover": "#373543",
+    "border": "#454352",
+    "text": "#e0def4",
+    "muted": "#aeacc0",
+    "accent": "#c4a7e7",
+    "button": "#8975a2",
+    "correct": "#31748f",
+    "wrong": "#eb6f92",
+    "unsure": "#f6c177"
+  }
+}

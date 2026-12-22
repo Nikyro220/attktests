@@ -1,0 +1,18 @@
+{
+  "name": "Night Owl Light",
+  "type": "light",
+  "colors": {
+    "bg": "#fbfbfb",
+    "container": "#f4f3f4",
+    "element": "#eaeaec",
+    "elementHover": "#dfdfe2",
+    "border": "#d2d2d6",
+    "text": "#403f53",
+    "muted": "#6f6e7d",
+    "accent": "#288ed7",
+    "button": "#1c6396",
+    "correct": "#08916a",
+    "wrong": "#de3d3b",
+    "unsure": "#e0af02"
+  }
+}

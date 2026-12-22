@@ -1,0 +1,18 @@
+{
+  "name": "Abyss",
+  "type": "dark",
+  "colors": {
+    "bg": "#000c18",
+    "container": "#071320",
+    "element": "#101d2a",
+    "elementHover": "#1a2836",
+    "border": "#273444",
+    "text": "#b0c4de",
+    "muted": "#8496ac",
+    "accent": "#6688cc",
+    "button": "#475f8f",
+    "correct": "#22aa44",
+    "wrong": "#c74e39",
+    "unsure": "#ddbb88"
+  }
+}

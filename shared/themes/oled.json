@@ -1,0 +1,18 @@
+{
+  "name": "Oled",
+  "type": "dark",
+  "colors": {
+    "bg": "#000000",
+    "container": "#090909",
+    "element": "#151515",
+    "elementHover": "#222222",
+    "border": "#333333",
+    "text": "#e6e6e6",
+    "muted": "#acacac",
+    "accent": "#8a7ad6",
+    "button": "#615596",
+    "correct": "#4ec168",
+    "wrong": "#de2b2b",
+    "unsure": "#ff9e00"
+  }
+}

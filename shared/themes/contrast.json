@@ -1,0 +1,18 @@
+{
+  "name": "Contrast",
+  "type": "dark",
+  "colors": {
+    "bg": "#000000",
+    "container": "#0a0a0a",
+    "element": "#171717",
+    "elementHover": "#262626",
+    "border": "#383838",
+    "text": "#ffffff",
+    "muted": "#bfbfbf",
+    "accent": "#1aebff",
+    "button": "#12a4b2",
+    "correct": "#3ff23f",
+    "wrong": "#ff4d4d",
+    "unsure": "#ffd700"
+  }
+}

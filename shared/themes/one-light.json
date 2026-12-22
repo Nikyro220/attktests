@@ -1,0 +1,18 @@
+{
+  "name": "One Light",
+  "type": "light",
+  "colors": {
+    "bg": "#fafafa",
+    "container": "#f2f2f3",
+    "element": "#e9e9e9",
+    "elementHover": "#ddddde",
+    "border": "#cfd0d2",
+    "text": "#383a42",
+    "muted": "#686a70",
+    "accent": "#2f5af3",
+    "button": "#213faa",
+    "correct": "#3f953a",
+    "wrong": "#de3e35",
+    "unsure": "#d2b67c"
+  }
+}

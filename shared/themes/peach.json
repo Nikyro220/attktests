@@ -1,0 +1,18 @@
+{
+  "name": "Peach",
+  "type": "light",
+  "colors": {
+    "bg": "#fff1ea",
+    "container": "#f8e9e2",
+    "element": "#efdfd8",
+    "elementHover": "#e4d3cc",
+    "border": "#d7c6bf",
+    "text": "#4a2c25",
+    "muted": "#775d56",
+    "accent": "#e06a4e",
+    "button": "#9d4a37",
+    "correct": "#4c8c4a",
+    "wrong": "#c0392b",
+    "unsure": "#c7781f"
+  }
+}

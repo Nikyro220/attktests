@@ -1,0 +1,18 @@
+{
+  "name": "Rose Pine Dawn",
+  "type": "light",
+  "colors": {
+    "bg": "#faf4ed",
+    "container": "#f3eee8",
+    "element": "#ebe5e3",
+    "elementHover": "#e2dcdc",
+    "border": "#d6d0d3",
+    "text": "#575279",
+    "muted": "#807a96",
+    "accent": "#56949f",
+    "button": "#3c686f",
+    "correct": "#286983",
+    "wrong": "#b4637a",
+    "unsure": "#ea9d34"
+  }
+}

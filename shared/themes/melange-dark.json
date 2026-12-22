@@ -1,0 +1,18 @@
+{
+  "name": "Melange Dark",
+  "type": "dark",
+  "colors": {
+    "bg": "#292522",
+    "container": "#312d29",
+    "element": "#3b3632",
+    "elementHover": "#46413d",
+    "border": "#544e4a",
+    "text": "#ece1d7",
+    "muted": "#bbb2aa",
+    "accent": "#7f91b2",
+    "button": "#59667d",
+    "correct": "#78997a",
+    "wrong": "#bd8183",
+    "unsure": "#e49b5d"
+  }
+}

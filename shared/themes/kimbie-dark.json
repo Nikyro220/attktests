@@ -1,0 +1,18 @@
+{
+  "name": "Kimbie Dark",
+  "type": "dark",
+  "colors": {
+    "bg": "#221a0f",
+    "container": "#292014",
+    "element": "#32271a",
+    "elementHover": "#3d3021",
+    "border": "#493b29",
+    "text": "#d3af86",
+    "muted": "#a78a68",
+    "accent": "#f79a32",
+    "button": "#ad6c23",
+    "correct": "#889b4a",
+    "wrong": "#dc3958",
+    "unsure": "#f79a32"
+  }
+}

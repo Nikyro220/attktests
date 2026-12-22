@@ -1,0 +1,18 @@
+{
+  "name": "Sepia",
+  "type": "light",
+  "colors": {
+    "bg": "#f4ecd8",
+    "container": "#ede5d1",
+    "element": "#e5dcc8",
+    "elementHover": "#dbd1bd",
+    "border": "#cfc5b1",
+    "text": "#4b3a26",
+    "muted": "#756652",
+    "accent": "#9c5a2b",
+    "button": "#6d3f1e",
+    "correct": "#55772f",
+    "wrong": "#a83a2b",
+    "unsure": "#b7791f"
+  }
+}

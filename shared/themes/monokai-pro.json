@@ -1,0 +1,18 @@
+{
+  "name": "Monokai Pro",
+  "type": "dark",
+  "colors": {
+    "bg": "#2d2a2e",
+    "container": "#353236",
+    "element": "#403d40",
+    "elementHover": "#4c4a4d",
+    "border": "#5b585b",
+    "text": "#fcfcfa",
+    "muted": "#c8c8c7",
+    "accent": "#fc9867",
+    "button": "#b06a48",
+    "correct": "#a9dc76",
+    "wrong": "#ff6188",
+    "unsure": "#ffd866"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Midnight",
+  "type": "dark",
+  "colors": {
+    "bg": "#1e1e1e",
+    "container": "#272727",
+    "element": "#323232",
+    "elementHover": "#404040",
+    "border": "#505050",
+    "text": "#ffffff",
+    "muted": "#c7c7c7",
+    "accent": "#0a84ff",
+    "button": "#075cb2",
+    "correct": "#32d74b",
+    "wrong": "#ff453a",
+    "unsure": "#ffd60a"
+  }
+}

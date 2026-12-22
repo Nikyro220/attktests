@@ -1,0 +1,18 @@
+{
+  "name": "Carbon Light",
+  "type": "light",
+  "colors": {
+    "bg": "#ffffff",
+    "container": "#f6f6f6",
+    "element": "#eaeaea",
+    "elementHover": "#dcdcdc",
+    "border": "#cccccc",
+    "text": "#161616",
+    "muted": "#505050",
+    "accent": "#0f62fe",
+    "button": "#0a45b2",
+    "correct": "#198038",
+    "wrong": "#da1e28",
+    "unsure": "#b28600"
+  }
+}

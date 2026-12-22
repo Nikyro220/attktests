@@ -1,0 +1,18 @@
+{
+  "name": "Nord",
+  "type": "dark",
+  "colors": {
+    "bg": "#2e3440",
+    "container": "#353b47",
+    "element": "#3d434f",
+    "elementHover": "#484e59",
+    "border": "#535965",
+    "text": "#d8dee9",
+    "muted": "#aeb4bf",
+    "accent": "#81a1c1",
+    "button": "#5a7187",
+    "correct": "#a3be8c",
+    "wrong": "#bf616a",
+    "unsure": "#ebcb8b"
+  }
+}

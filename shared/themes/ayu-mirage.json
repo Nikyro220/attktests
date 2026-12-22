@@ -1,0 +1,18 @@
+{
+  "name": "Ayu Mirage",
+  "type": "dark",
+  "colors": {
+    "bg": "#1f2430",
+    "container": "#262b36",
+    "element": "#2f333d",
+    "elementHover": "#393d46",
+    "border": "#454950",
+    "text": "#cccac2",
+    "muted": "#a1a09e",
+    "accent": "#6dcbfa",
+    "button": "#4c8eaf",
+    "correct": "#87d96c",
+    "wrong": "#ed8274",
+    "unsure": "#facc6e"
+  }
+}

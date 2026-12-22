@@ -1,0 +1,18 @@
+{
+  "name": "Light",
+  "type": "light",
+  "colors": {
+    "bg": "#fafafa",
+    "container": "#f1f1f2",
+    "element": "#e7e7e7",
+    "elementHover": "#dadadb",
+    "border": "#cbcbcd",
+    "text": "#24242c",
+    "muted": "#5a5a60",
+    "accent": "#6a55c8",
+    "button": "#4a3c8c",
+    "correct": "#2e8b47",
+    "wrong": "#c62828",
+    "unsure": "#b26a00"
+  }
+}

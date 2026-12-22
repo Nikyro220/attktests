@@ -1,0 +1,18 @@
+{
+  "name": "Gruvbox Light",
+  "type": "light",
+  "colors": {
+    "bg": "#fbf1c7",
+    "container": "#f3eac1",
+    "element": "#eae0ba",
+    "elementHover": "#ded5b1",
+    "border": "#d1c8a7",
+    "text": "#3c3836",
+    "muted": "#6c665a",
+    "accent": "#458588",
+    "button": "#305d5f",
+    "correct": "#98971a",
+    "wrong": "#cc241d",
+    "unsure": "#d79921"
+  }
+}

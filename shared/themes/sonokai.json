@@ -1,0 +1,18 @@
+{
+  "name": "Sonokai",
+  "type": "dark",
+  "colors": {
+    "bg": "#2c2e34",
+    "container": "#33353b",
+    "element": "#3c3e44",
+    "elementHover": "#47494e",
+    "border": "#54565a",
+    "text": "#e2e2e3",
+    "muted": "#b4b5b7",
+    "accent": "#76cce0",
+    "button": "#538f9d",
+    "correct": "#9ed072",
+    "wrong": "#fc5d7c",
+    "unsure": "#e7c664"
+  }
+}

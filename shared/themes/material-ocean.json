@@ -1,0 +1,18 @@
+{
+  "name": "Material Ocean",
+  "type": "dark",
+  "colors": {
+    "bg": "#0f111a",
+    "container": "#14161f",
+    "element": "#1b1d26",
+    "elementHover": "#22242e",
+    "border": "#2b2e38",
+    "text": "#8f93a2",
+    "muted": "#6f7280",
+    "accent": "#82aaff",
+    "button": "#5b77b2",
+    "correct": "#c3e88d",
+    "wrong": "#ff5370",
+    "unsure": "#ffcb6b"
+  }
+}

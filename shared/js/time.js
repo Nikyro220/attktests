@@ -2,8 +2,9 @@ const tip = document.createElement('div')
 tip.style.cssText = `
     position:fixed;
     display:none;
-    background:#222;
-    color:#fff;
+    background:var(--modal-color);
+    color:var(--text-color);
+    border:1px solid var(--border-color);
     padding:4px 8px;
     border-radius:6px;
     font-size:13px;

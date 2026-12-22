@@ -1,0 +1,18 @@
+{
+  "name": "Flexoki Light",
+  "type": "light",
+  "colors": {
+    "bg": "#fffcf0",
+    "container": "#f5f3e7",
+    "element": "#e9e7dc",
+    "elementHover": "#dbd8ce",
+    "border": "#cac8be",
+    "text": "#100f0f",
+    "muted": "#4c4a47",
+    "accent": "#205ea6",
+    "button": "#164274",
+    "correct": "#66800b",
+    "wrong": "#af3029",
+    "unsure": "#ad8301"
+  }
+}

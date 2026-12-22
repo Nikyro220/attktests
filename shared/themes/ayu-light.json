@@ -1,0 +1,18 @@
+{
+  "name": "Ayu Light",
+  "type": "light",
+  "colors": {
+    "bg": "#f8f9fa",
+    "container": "#f2f3f4",
+    "element": "#eaebed",
+    "elementHover": "#e1e2e4",
+    "border": "#d6d8d9",
+    "text": "#5c6166",
+    "muted": "#83878b",
+    "accent": "#3199e1",
+    "button": "#226b9e",
+    "correct": "#6cbf43",
+    "wrong": "#ea6c6d",
+    "unsure": "#eca944"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Vesper",
+  "type": "dark",
+  "colors": {
+    "bg": "#101010",
+    "container": "#1a1a1a",
+    "element": "#262626",
+    "elementHover": "#343434",
+    "border": "#454545",
+    "text": "#ffffff",
+    "muted": "#c3c3c3",
+    "accent": "#e6b99d",
+    "button": "#a1826e",
+    "correct": "#90b99f",
+    "wrong": "#f5a191",
+    "unsure": "#e6b99d"
+  }
+}

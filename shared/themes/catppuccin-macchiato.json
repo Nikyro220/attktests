@@ -1,0 +1,18 @@
+{
+  "name": "Catppuccin Macchiato",
+  "type": "dark",
+  "colors": {
+    "bg": "#24273a",
+    "container": "#2b2e41",
+    "element": "#33364b",
+    "elementHover": "#3d4156",
+    "border": "#494d63",
+    "text": "#cad3f5",
+    "muted": "#a0a8c6",
+    "accent": "#8aadf4",
+    "button": "#6179ab",
+    "correct": "#a6da95",
+    "wrong": "#ed8796",
+    "unsure": "#eed49f"
+  }
+}

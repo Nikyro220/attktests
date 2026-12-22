@@ -1,0 +1,18 @@
+{
+  "name": "Horizon Bright",
+  "type": "light",
+  "colors": {
+    "bg": "#fdf0ed",
+    "container": "#f4e7e5",
+    "element": "#e8dcda",
+    "elementHover": "#dacfce",
+    "border": "#cac0bf",
+    "text": "#16161d",
+    "muted": "#504c51",
+    "accent": "#00bedd",
+    "button": "#00859b",
+    "correct": "#00ca86",
+    "wrong": "#fc4777",
+    "unsure": "#f2a682"
+  }
+}

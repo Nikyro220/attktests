@@ -1,0 +1,18 @@
+{
+  "name": "Iceberg",
+  "type": "dark",
+  "colors": {
+    "bg": "#161821",
+    "container": "#1d1f28",
+    "element": "#262831",
+    "elementHover": "#30323b",
+    "border": "#3d3f48",
+    "text": "#c6c8d1",
+    "muted": "#9a9ca5",
+    "accent": "#84a0c6",
+    "button": "#5c708b",
+    "correct": "#b4be82",
+    "wrong": "#e27878",
+    "unsure": "#e2a478"
+  }
+}

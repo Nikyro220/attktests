@@ -1,0 +1,18 @@
+{
+  "name": "Jellybeans",
+  "type": "dark",
+  "colors": {
+    "bg": "#121212",
+    "container": "#1a1a1a",
+    "element": "#242424",
+    "elementHover": "#313131",
+    "border": "#3f3f3f",
+    "text": "#dedede",
+    "muted": "#ababab",
+    "accent": "#97bedc",
+    "button": "#6a859a",
+    "correct": "#94b979",
+    "wrong": "#e27373",
+    "unsure": "#ffba7b"
+  }
+}

@@ -41,7 +41,7 @@ button {
     font-weight: 500;
     cursor: pointer;
     background-color: var(--button-accent-color);
-    color: var(--text-color);
+    color: var(--button-text-color);
     transition: background-color 0.2s ease;
 }
 
@@ -53,6 +53,7 @@ button.secondary,
 .header-btn,
 .reset-btn {
     background-color: var(--element-color);
+    color: var(--text-color);
     border: 1px solid var(--border-color);
 }
 

@@ -19,6 +19,7 @@
     --button-accent-color: color-mix(in oklab, var(--accent-color) 70%, black);
     --button-accent-hover-color: color-mix(in oklab, var(--button-accent-color) 85%, white);
 
+    --button-text-color: #fff;
     --badge-color: #80808059;
     --shadow-color: #00000080;
 
@@ -26,15 +27,15 @@
     --wrong-color: #de2b2b;
     --unsure-color: #ff9e00;
 
-    --correct-bg-color: color-mix(in oklab, var(--correct-color) 50%, var(--container-color));
+    --correct-bg-color: color-mix(in oklab, var(--correct-color) var(--state-mix, 50%), var(--container-color));
     --correct-border-color: color-mix(in oklab, var(--correct-color) 75%, var(--container-color));
-    --correct-text-color: color-mix(in oklab, var(--correct-color) 20%, white);
+    --correct-text-color: color-mix(in oklab, var(--correct-color) 20%, var(--state-text, white));
 
-    --wrong-bg-color: color-mix(in oklab, var(--wrong-color) 50%, var(--container-color));
+    --wrong-bg-color: color-mix(in oklab, var(--wrong-color) var(--state-mix, 50%), var(--container-color));
     --wrong-border-color: color-mix(in oklab, var(--wrong-color) 75%, var(--container-color));
-    --wrong-text-color: color-mix(in oklab, var(--wrong-color) 20%, white);
+    --wrong-text-color: color-mix(in oklab, var(--wrong-color) 20%, var(--state-text, white));
 
-    --unsure-bg-color: color-mix(in oklab, var(--unsure-color) 50%, var(--container-color));
+    --unsure-bg-color: color-mix(in oklab, var(--unsure-color) var(--state-mix, 50%), var(--container-color));
     --unsure-border-color: color-mix(in oklab, var(--unsure-color) 75%, var(--container-color));
-    --unsure-text-color: color-mix(in oklab, var(--unsure-color) 20%, white);
+    --unsure-text-color: color-mix(in oklab, var(--unsure-color) 20%, var(--state-text, white));
 }

@@ -1,0 +1,18 @@
+{
+  "name": "Snazzy Light",
+  "type": "dark",
+  "colors": {
+    "bg": "#1e1f29",
+    "container": "#262731",
+    "element": "#30313a",
+    "elementHover": "#3d3e45",
+    "border": "#4b4c53",
+    "text": "#ebece6",
+    "muted": "#b8b9b7",
+    "accent": "#49baff",
+    "button": "#3382b2",
+    "correct": "#50fb7c",
+    "wrong": "#fc4346",
+    "unsure": "#f0fb8c"
+  }
+}

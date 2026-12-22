@@ -1,0 +1,18 @@
+{
+  "name": "Coffee",
+  "type": "dark",
+  "colors": {
+    "bg": "#241c18",
+    "container": "#2c231f",
+    "element": "#352d27",
+    "elementHover": "#413832",
+    "border": "#4f453e",
+    "text": "#e6d5c3",
+    "muted": "#b6a798",
+    "accent": "#c8945a",
+    "button": "#8c683f",
+    "correct": "#8fae6b",
+    "wrong": "#d0604c",
+    "unsure": "#e0ac4f"
+  }
+}

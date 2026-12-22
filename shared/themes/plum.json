@@ -1,0 +1,18 @@
+{
+  "name": "Plum",
+  "type": "dark",
+  "colors": {
+    "bg": "#241a2b",
+    "container": "#2c2233",
+    "element": "#362b3d",
+    "elementHover": "#413748",
+    "border": "#4f4556",
+    "text": "#e8dcef",
+    "muted": "#b7acbe",
+    "accent": "#c678dd",
+    "button": "#8b549b",
+    "correct": "#98c379",
+    "wrong": "#e06c75",
+    "unsure": "#e5c07b"
+  }
+}

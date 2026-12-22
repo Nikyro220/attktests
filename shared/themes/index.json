@@ -1,0 +1,502 @@
+[
+ {
+  "id": "abyss",
+  "name": "Abyss",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "andromeda",
+  "name": "Andromeda",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "ayu-dark",
+  "name": "Ayu Dark",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "ayu-light",
+  "name": "Ayu Light",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "ayu-mirage",
+  "name": "Ayu Mirage",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "bluloco-light",
+  "name": "Bluloco Light",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "carbon-light",
+  "name": "Carbon Light",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "carbon",
+  "name": "Carbon",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "catppuccin-frappe",
+  "name": "Catppuccin Frappe",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "catppuccin-latte",
+  "name": "Catppuccin Latte",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "catppuccin-macchiato",
+  "name": "Catppuccin Macchiato",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "catppuccin-mocha",
+  "name": "Catppuccin Mocha",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "challenger-deep",
+  "name": "Challenger Deep",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "cobalt2",
+  "name": "Cobalt2",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "coffee",
+  "name": "Coffee",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "contrast-light",
+  "name": "Contrast Light",
+  "group": "\u041a\u043e\u043d\u0442\u0440\u0430\u0441\u0442\u043d\u044b\u0435"
+ },
+ {
+  "id": "contrast",
+  "name": "Contrast",
+  "group": "\u041a\u043e\u043d\u0442\u0440\u0430\u0441\u0442\u043d\u044b\u0435"
+ },
+ {
+  "id": "cyberpunk",
+  "name": "Cyberpunk",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "darcula",
+  "name": "Darcula",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "dark",
+  "name": "Dark",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "dayfox",
+  "name": "Dayfox",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "dracula",
+  "name": "Dracula",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "everblush",
+  "name": "Everblush",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "everforest-dark",
+  "name": "Everforest Dark",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "everforest-light",
+  "name": "Everforest Light",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "flexoki-dark",
+  "name": "Flexoki Dark",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "flexoki-light",
+  "name": "Flexoki Light",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "forest",
+  "name": "Forest",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "github-dark-hc",
+  "name": "Github Dark Hc",
+  "group": "\u041a\u043e\u043d\u0442\u0440\u0430\u0441\u0442\u043d\u044b\u0435"
+ },
+ {
+  "id": "github-dark",
+  "name": "Github Dark",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "github-dimmed",
+  "name": "Github Dimmed",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "github-light",
+  "name": "Github Light",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "graphite",
+  "name": "Graphite",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "gruvbox-dark",
+  "name": "Gruvbox Dark",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "gruvbox-light",
+  "name": "Gruvbox Light",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "hackthebox",
+  "name": "Hackthebox",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "hc-amber",
+  "name": "Hc Amber",
+  "group": "\u041a\u043e\u043d\u0442\u0440\u0430\u0441\u0442\u043d\u044b\u0435"
+ },
+ {
+  "id": "hc-green",
+  "name": "Hc Green",
+  "group": "\u041a\u043e\u043d\u0442\u0440\u0430\u0441\u0442\u043d\u044b\u0435"
+ },
+ {
+  "id": "hc-yellow",
+  "name": "Hc Yellow",
+  "group": "\u041a\u043e\u043d\u0442\u0440\u0430\u0441\u0442\u043d\u044b\u0435"
+ },
+ {
+  "id": "horizon-bright",
+  "name": "Horizon Bright",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "horizon",
+  "name": "Horizon",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "iceberg",
+  "name": "Iceberg",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "jellybeans",
+  "name": "Jellybeans",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "kanagawa",
+  "name": "Kanagawa",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "kimbie-dark",
+  "name": "Kimbie Dark",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "laserwave",
+  "name": "Laserwave",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "lavender",
+  "name": "Lavender",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "light",
+  "name": "Light",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "material-lighter",
+  "name": "Material Lighter",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "material-ocean",
+  "name": "Material Ocean",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "material-palenight",
+  "name": "Material Palenight",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "melange-dark",
+  "name": "Melange Dark",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "melange-light",
+  "name": "Melange Light",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "midnight",
+  "name": "Midnight",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "min-light",
+  "name": "Min Light",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "mint",
+  "name": "Mint",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "molokai",
+  "name": "Molokai",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "monokai-pro",
+  "name": "Monokai Pro",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "monokai",
+  "name": "Monokai",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "moonlight",
+  "name": "Moonlight",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "night-owl-light",
+  "name": "Night Owl Light",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "night-owl",
+  "name": "Night Owl",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "nightfox",
+  "name": "Nightfox",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "nord-light",
+  "name": "Nord Light",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "nord",
+  "name": "Nord",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "oceanic-next",
+  "name": "Oceanic Next",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "oled",
+  "name": "Oled",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "one-dark",
+  "name": "One Dark",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "one-light",
+  "name": "One Light",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "panda",
+  "name": "Panda",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "paper",
+  "name": "Paper",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "papercolor-light",
+  "name": "Papercolor Light",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "peach",
+  "name": "Peach",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "plum",
+  "name": "Plum",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "poimandres",
+  "name": "Poimandres",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "quiet-light",
+  "name": "Quiet Light",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "rose-pine-dawn",
+  "name": "Rose Pine Dawn",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "rose-pine-moon",
+  "name": "Rose Pine Moon",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "rose-pine",
+  "name": "Rose Pine",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "sepia",
+  "name": "Sepia",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "shades-of-purple",
+  "name": "Shades Of Purple",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "sky",
+  "name": "Sky",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "snazzy-light",
+  "name": "Snazzy Light",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "solarized-dark",
+  "name": "Solarized Dark",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "solarized-light",
+  "name": "Solarized Light",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "sonokai",
+  "name": "Sonokai",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "spacegray",
+  "name": "Spacegray",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "srcery",
+  "name": "Srcery",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "synthwave-84",
+  "name": "Synthwave 84",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "tokyo-night-day",
+  "name": "Tokyo Night Day",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "tokyo-night-storm",
+  "name": "Tokyo Night Storm",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "tokyo-night",
+  "name": "Tokyo Night",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "tomorrow-night-blue",
+  "name": "Tomorrow Night Blue",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "tomorrow-night-bright",
+  "name": "Tomorrow Night Bright",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "tomorrow-night",
+  "name": "Tomorrow Night",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "tomorrow",
+  "name": "Tomorrow",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "vesper",
+  "name": "Vesper",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "vscode-dark",
+  "name": "Vscode Dark",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ },
+ {
+  "id": "vscode-light",
+  "name": "Vscode Light",
+  "group": "\u0421\u0432\u0435\u0442\u043b\u044b\u0435"
+ },
+ {
+  "id": "zenburn",
+  "name": "Zenburn",
+  "group": "\u0422\u0451\u043c\u043d\u044b\u0435"
+ }
+]

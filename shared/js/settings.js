@@ -263,10 +263,13 @@ function computedVarRgba(cssVar) {
     probe.style.color = `var(${cssVar})`
     probe.style.display = 'none'
     document.body.appendChild(probe)
-    const m = getComputedStyle(probe).color.match(/[\d.]+/g)
+    const color = getComputedStyle(probe).color
     probe.remove()
-    if (!m || m.length < 3) return {r: 0, g: 0, b: 0, a: 1}
-    return {r: +m[0], g: +m[1], b: +m[2], a: m[3] !== undefined ? +m[3] : 1}
+    const ctx = document.createElement('canvas').getContext('2d', {willReadFrequently: true})
+    ctx.fillStyle = color
+    ctx.fillRect(0, 0, 1, 1)
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
+    return {r, g, b, a: Math.round(a/255*100)/100}
 }
 
 const themeStore = {
@@ -336,6 +339,63 @@ function colorVar(key, label, cssVar) {
     })
 }
 
+const THEME_VARS = {
+    bg: '--bg-color', container: '--container-color', element: '--element-color',
+    elementHover: '--element-hover-color', border: '--border-color', text: '--text-color',
+    muted: '--text-muted-color', accent: '--accent-color', button: '--button-accent-color',
+    correct: '--correct-color', wrong: '--wrong-color', unsure: '--unsure-color'
+}
+const COLOR_KEYS = ['accent', 'bgColor', 'containerColor', 'modalColor', 'textColor', 'mutedColor',
+    'elementColor', 'elementHoverColor', 'borderColor', 'buttonColor', 'buttonTextColor',
+    'correctColor', 'wrongColor', 'unsureColor']
+
+const themeStyle = document.createElement('style')
+themeStyle.textContent = Storage.get('themeCss') || ''
+document.head.appendChild(themeStyle)
+
+function themeCss({type, colors}) {
+    const vars = Object.entries(THEME_VARS).map(([k, v]) => `${v}: ${colors[k]};`)
+    vars.push(`--modal-color: ${colors.container};`, `color-scheme: ${type};`)
+    if (type === 'light') vars.push('--state-mix: 30%;', '--state-text: var(--text-color);')
+    return `:root { ${vars.join(' ')} }`
+}
+
+function clearTheme() {
+    const stored = themeStore.read()
+    delete stored.theme
+    themeStore.write(stored)
+    Storage.remove('themeCss')
+    themeStyle.textContent = ''
+}
+
+async function applyTheme(id) {
+    if (!id) {
+        clearTheme()
+        return refresh()
+    }
+    const res = await fetch(`/shared/themes/${id}.json`)
+    if (!res.ok) return
+    const css = themeCss(await res.json())
+
+    COLOR_KEYS.forEach(k => allSettings().find(s => s.key === k)?.clear())
+    const stored = themeStore.read()
+    stored.theme = id
+    themeStore.write(stored)
+    Storage.set('themeCss', css)
+    themeStyle.textContent = css
+    refresh()
+}
+
+const themeSetting = new Setting({
+    key: 'theme',
+    label: 'Пресет',
+    type: 'select',
+    get: () => themeStore.read().theme || '',
+    set: applyTheme,
+    reset: clearTheme,
+    changed: () => 'theme' in themeStore.read()
+})
+
 const accentSetting = colorVar('accent', 'Акцентный цвет', '--accent-color')
 
 const ANIMATIONS = [
@@ -392,10 +452,18 @@ const animationSettings = [
 
 const CONFIG = [
     new Group('Цвета', [
+        themeSetting,
         accentSetting,
         colorVar('bgColor', 'Фон страницы', '--bg-color'),
         colorVar('containerColor', 'Карточка', '--container-color'),
         colorVar('modalColor', 'Модалка', '--modal-color'),
+        colorVar('textColor', 'Текст', '--text-color'),
+        colorVar('mutedColor', 'Приглушённый текст', '--text-muted-color'),
+        colorVar('elementColor', 'Ответы и вторичные кнопки', '--element-color'),
+        colorVar('elementHoverColor', 'Они же при наведении', '--element-hover-color'),
+        colorVar('borderColor', 'Рамки', '--border-color'),
+        colorVar('buttonColor', 'Основные кнопки', '--button-accent-color'),
+        colorVar('buttonTextColor', 'Текст основных кнопок', '--button-text-color'),
         colorVar('correctColor', 'Правильно', '--correct-color'),
         colorVar('wrongColor', 'Неправильно', '--wrong-color'),
         colorVar('unsureColor', 'Одинаковые правильные ответы', '--unsure-color')
@@ -606,6 +674,22 @@ function buildField(setting) {
         input.type = 'checkbox'
         lbl.append(input, setting.label)
         row.appendChild(lbl)
+    } else if (setting.type === 'select') {
+        input = document.createElement('select')
+        input.add(new Option('По умолчанию', ''))
+        fetch('/shared/themes/index.json')
+            .then(res => res.json())
+            .then(list => {
+                ;['Тёмные', 'Светлые', 'Контрастные'].forEach(title => {
+                    const group = document.createElement('optgroup')
+                    group.label = title
+                    list.filter(t => t.group === title).forEach(t => group.append(new Option(t.name, t.id)))
+                    input.append(group)
+                })
+                refresh()
+            })
+            .catch(err => console.error('Темы не загрузились:', err))
+        row.append(setting.label, input)
     } else {
         const head = document.createElement('div')
         head.className = 'st-label'

@@ -1,0 +1,18 @@
+{
+  "name": "Melange Light",
+  "type": "light",
+  "colors": {
+    "bg": "#f1f1f1",
+    "container": "#ebeaea",
+    "element": "#e3e1e1",
+    "elementHover": "#d9d7d6",
+    "border": "#cecbc9",
+    "text": "#54433a",
+    "muted": "#7b6e68",
+    "accent": "#7892bd",
+    "button": "#546684",
+    "correct": "#6e9b72",
+    "wrong": "#c77b8b",
+    "unsure": "#bc5c00"
+  }
+}

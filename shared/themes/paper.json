@@ -1,0 +1,18 @@
+{
+  "name": "Paper",
+  "type": "light",
+  "colors": {
+    "bg": "#f2eede",
+    "container": "#eae6d6",
+    "element": "#dfdccd",
+    "elementHover": "#d3cfc2",
+    "border": "#c4c1b5",
+    "text": "#222222",
+    "muted": "#565551",
+    "accent": "#1e6fcc",
+    "button": "#154e8f",
+    "correct": "#216609",
+    "wrong": "#cc3e28",
+    "unsure": "#b58900"
+  }
+}

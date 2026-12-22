@@ -1,0 +1,18 @@
+{
+  "name": "Poimandres",
+  "type": "dark",
+  "colors": {
+    "bg": "#1a1e28",
+    "container": "#20242f",
+    "element": "#272b37",
+    "elementHover": "#2f3341",
+    "border": "#393d4c",
+    "text": "#a6accd",
+    "muted": "#8388a4",
+    "accent": "#89ddff",
+    "button": "#609bb2",
+    "correct": "#5de4c7",
+    "wrong": "#d0679d",
+    "unsure": "#fffac2"
+  }
+}

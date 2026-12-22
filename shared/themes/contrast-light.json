@@ -1,0 +1,18 @@
+{
+  "name": "Contrast Light",
+  "type": "light",
+  "colors": {
+    "bg": "#ffffff",
+    "container": "#f5f5f5",
+    "element": "#e8e8e8",
+    "elementHover": "#d9d9d9",
+    "border": "#c7c7c7",
+    "text": "#000000",
+    "muted": "#404040",
+    "accent": "#0000cc",
+    "button": "#00008f",
+    "correct": "#006b00",
+    "wrong": "#b00000",
+    "unsure": "#8a5a00"
+  }
+}

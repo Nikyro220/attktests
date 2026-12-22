@@ -1,0 +1,18 @@
+{
+  "name": "Papercolor Light",
+  "type": "light",
+  "colors": {
+    "bg": "#eeeeee",
+    "container": "#e7e7e7",
+    "element": "#dfdfdf",
+    "elementHover": "#d4d4d4",
+    "border": "#c9c9c9",
+    "text": "#444444",
+    "muted": "#6e6e6e",
+    "accent": "#005f87",
+    "button": "#00425e",
+    "correct": "#008700",
+    "wrong": "#af0000",
+    "unsure": "#d75f00"
+  }
+}

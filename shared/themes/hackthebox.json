@@ -1,0 +1,18 @@
+{
+  "name": "Hackthebox",
+  "type": "dark",
+  "colors": {
+    "bg": "#111927",
+    "container": "#18202e",
+    "element": "#212a37",
+    "elementHover": "#2c3542",
+    "border": "#39414f",
+    "text": "#c5d1de",
+    "muted": "#98a3b0",
+    "accent": "#9fef00",
+    "button": "#6fa700",
+    "correct": "#9fef00",
+    "wrong": "#ff3e3e",
+    "unsure": "#ffaf00"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Moonlight",
+  "type": "dark",
+  "colors": {
+    "bg": "#080808",
+    "container": "#0f0f0f",
+    "element": "#181818",
+    "elementHover": "#232323",
+    "border": "#303030",
+    "text": "#bdbdbd",
+    "muted": "#909090",
+    "accent": "#80a0ff",
+    "button": "#5a70b2",
+    "correct": "#8cc85f",
+    "wrong": "#ff5454",
+    "unsure": "#e3c78a"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "Cyberpunk",
+  "type": "dark",
+  "colors": {
+    "bg": "#332a57",
+    "container": "#3a315d",
+    "element": "#433b64",
+    "elementHover": "#4e466c",
+    "border": "#5a5376",
+    "text": "#e5e5e5",
+    "muted": "#b8b6c2",
+    "accent": "#df95ff",
+    "button": "#9c68b2",
+    "correct": "#00fbac",
+    "wrong": "#ff7092",
+    "unsure": "#fffa6a"
+  }
+}

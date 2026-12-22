@@ -1,0 +1,18 @@
+{
+  "name": "Hc Yellow",
+  "type": "dark",
+  "colors": {
+    "bg": "#000000",
+    "container": "#0a0a00",
+    "element": "#171700",
+    "elementHover": "#262600",
+    "border": "#383800",
+    "text": "#ffff00",
+    "muted": "#bfbf00",
+    "accent": "#ffff55",
+    "button": "#b2b23c",
+    "correct": "#55ff55",
+    "wrong": "#ff6666",
+    "unsure": "#ffaa00"
+  }
+}

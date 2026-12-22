@@ -1,0 +1,18 @@
+{
+  "name": "Everforest Light",
+  "type": "light",
+  "colors": {
+    "bg": "#efebd4",
+    "container": "#e9e6d0",
+    "element": "#e2dfcb",
+    "elementHover": "#d9d8c5",
+    "border": "#cfcfbe",
+    "text": "#5c6a72",
+    "muted": "#818a8a",
+    "accent": "#7fbbb3",
+    "button": "#59837d",
+    "correct": "#9ab373",
+    "wrong": "#e67e80",
+    "unsure": "#c1a266"
+  }
+}

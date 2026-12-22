@@ -1,0 +1,18 @@
+{
+  "name": "Night Owl",
+  "type": "dark",
+  "colors": {
+    "bg": "#011627",
+    "container": "#0a1e2f",
+    "element": "#142839",
+    "elementHover": "#213444",
+    "border": "#304252",
+    "text": "#d6deeb",
+    "muted": "#a1acba",
+    "accent": "#82aaff",
+    "button": "#5b77b2",
+    "correct": "#22da6e",
+    "wrong": "#ef5350",
+    "unsure": "#addb67"
+  }
+}

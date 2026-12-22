@@ -1,0 +1,18 @@
+{
+  "name": "Lavender",
+  "type": "dark",
+  "colors": {
+    "bg": "#201c2b",
+    "container": "#282433",
+    "element": "#322d3d",
+    "elementHover": "#3d3949",
+    "border": "#4b4757",
+    "text": "#e4def5",
+    "muted": "#b3aec2",
+    "accent": "#b4a0ff",
+    "button": "#7e70b2",
+    "correct": "#8fd6a0",
+    "wrong": "#f0719b",
+    "unsure": "#f0c674"
+  }
+}

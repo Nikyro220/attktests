@@ -1,0 +1,18 @@
+{
+  "name": "Flexoki Dark",
+  "type": "dark",
+  "colors": {
+    "bg": "#100f0f",
+    "container": "#181716",
+    "element": "#21201f",
+    "elementHover": "#2c2c2a",
+    "border": "#3a3937",
+    "text": "#cecdc3",
+    "muted": "#9e9e96",
+    "accent": "#4385be",
+    "button": "#2f5d85",
+    "correct": "#879a39",
+    "wrong": "#d14d41",
+    "unsure": "#d0a215"
+  }
+}

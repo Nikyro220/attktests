@@ -1,0 +1,18 @@
+{
+  "name": "Material Palenight",
+  "type": "dark",
+  "colors": {
+    "bg": "#3e4251",
+    "container": "#444856",
+    "element": "#4b4e5c",
+    "elementHover": "#535763",
+    "border": "#5d606c",
+    "text": "#cccccc",
+    "muted": "#a8aaad",
+    "accent": "#82aaff",
+    "button": "#5b77b2",
+    "correct": "#c3e88d",
+    "wrong": "#f07178",
+    "unsure": "#ffcb6b"
+  }
+}

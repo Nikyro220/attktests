@@ -1,0 +1,18 @@
+{
+  "name": "Mint",
+  "type": "light",
+  "colors": {
+    "bg": "#f3fbf7",
+    "container": "#eaf3ef",
+    "element": "#e0eae5",
+    "elementHover": "#d3ded9",
+    "border": "#c4d1cb",
+    "text": "#1d3b30",
+    "muted": "#526b62",
+    "accent": "#0f9d76",
+    "button": "#0a6e53",
+    "correct": "#2e8b57",
+    "wrong": "#c0392b",
+    "unsure": "#b7860b"
+  }
+}

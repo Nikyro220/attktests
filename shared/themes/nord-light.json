@@ -1,0 +1,18 @@
+{
+  "name": "Nord Light",
+  "type": "light",
+  "colors": {
+    "bg": "#e5e9f0",
+    "container": "#dee3ea",
+    "element": "#d6dbe2",
+    "elementHover": "#ccd1d9",
+    "border": "#c1c6cf",
+    "text": "#414858",
+    "muted": "#6a707e",
+    "accent": "#81a1c1",
+    "button": "#5a7187",
+    "correct": "#96b17f",
+    "wrong": "#bf616a",
+    "unsure": "#c5a565"
+  }
+}

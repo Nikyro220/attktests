@@ -1,0 +1,18 @@
+{
+  "name": "Challenger Deep",
+  "type": "dark",
+  "colors": {
+    "bg": "#1e1c31",
+    "container": "#252438",
+    "element": "#2e2e41",
+    "elementHover": "#383a4c",
+    "border": "#444759",
+    "text": "#cbe1e7",
+    "muted": "#a0b0ba",
+    "accent": "#65b2ff",
+    "button": "#477db2",
+    "correct": "#62d196",
+    "wrong": "#ff5458",
+    "unsure": "#ffb378"
+  }
+}

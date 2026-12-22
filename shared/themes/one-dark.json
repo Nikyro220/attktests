@@ -1,0 +1,18 @@
+{
+  "name": "One Dark",
+  "type": "dark",
+  "colors": {
+    "bg": "#21252b",
+    "container": "#272b31",
+    "element": "#2d3238",
+    "elementHover": "#363a41",
+    "border": "#3f444c",
+    "text": "#abb2bf",
+    "muted": "#888f9a",
+    "accent": "#61afef",
+    "button": "#447aa7",
+    "correct": "#98c379",
+    "wrong": "#e06c75",
+    "unsure": "#e5c07b"
+  }
+}

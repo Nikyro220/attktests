@@ -1,0 +1,18 @@
+{
+  "name": "Material Lighter",
+  "type": "light",
+  "colors": {
+    "bg": "#eaeaea",
+    "container": "#e2e2e2",
+    "element": "#d8d8d8",
+    "elementHover": "#cccccc",
+    "border": "#bebebe",
+    "text": "#232322",
+    "muted": "#555554",
+    "accent": "#134eb2",
+    "button": "#0d377d",
+    "correct": "#457b24",
+    "wrong": "#b7141f",
+    "unsure": "#f6981e"
+  }
+}

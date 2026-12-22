@@ -1,0 +1,18 @@
+{
+  "name": "Zenburn",
+  "type": "dark",
+  "colors": {
+    "bg": "#3f3f3f",
+    "container": "#454545",
+    "element": "#4d4d4c",
+    "elementHover": "#575754",
+    "border": "#62625e",
+    "text": "#dcdccc",
+    "muted": "#b5b5a9",
+    "accent": "#5d6d7d",
+    "button": "#414c58",
+    "correct": "#60b48a",
+    "wrong": "#7d5d5d",
+    "unsure": "#f0dfaf"
+  }
+}

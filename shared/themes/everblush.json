@@ -1,0 +1,18 @@
+{
+  "name": "Everblush",
+  "type": "dark",
+  "colors": {
+    "bg": "#141b1e",
+    "container": "#1c2326",
+    "element": "#262c2f",
+    "elementHover": "#32383a",
+    "border": "#404547",
+    "text": "#dadada",
+    "muted": "#a8aaab",
+    "accent": "#67b0e8",
+    "button": "#487ba2",
+    "correct": "#8ccf7e",
+    "wrong": "#e57474",
+    "unsure": "#e5c76b"
+  }
+}

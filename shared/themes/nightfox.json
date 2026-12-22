@@ -1,0 +1,18 @@
+{
+  "name": "Nightfox",
+  "type": "dark",
+  "colors": {
+    "bg": "#192330",
+    "container": "#202a36",
+    "element": "#29323e",
+    "elementHover": "#343d48",
+    "border": "#414953",
+    "text": "#cdcecf",
+    "muted": "#a0a3a7",
+    "accent": "#719cd6",
+    "button": "#4f6d96",
+    "correct": "#81b29a",
+    "wrong": "#c94f6d",
+    "unsure": "#dbc074"
+  }
+}
