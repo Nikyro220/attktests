@@ -125,14 +125,11 @@ form.addEventListener('submit', e => {
     saveState()
 
     const allCheckbox = document.querySelector('input[name="types"][value="all"]')
-    let themes = 'all'
-
-    if (!allCheckbox.checked) {
-        themes = [...document.querySelectorAll('input[name="types"]:checked')]
+    const themes = allCheckbox.checked
+        ? ['all']
+        : [...document.querySelectorAll('input[name="types"]:checked')]
             .map(cb => cb.value)
             .filter(v => v !== 'all')
-            .join(',')
-    }
 
     const count = countSelect.value === 'custom'
         ? customInput.value
@@ -142,7 +139,10 @@ form.addEventListener('submit', e => {
         ? customTimeInput.value
         : timeSelect.value
 
-    location.href = '/test/?' + new URLSearchParams({ id, count, themes, time })
+    const query = new URLSearchParams({ id, count, time })
+    themes.forEach(theme => query.append('themes', theme)) 
+
+    location.href = '/test/?' + query
 })
 
 restoreSelects()

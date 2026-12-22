@@ -1,6 +1,6 @@
 const params = new URLSearchParams(location.search)
 const id_ = params.get('id')
-const themes = params.get('themes')
+const themes = params.getAll('themes')
 let totalCount = parseInt(params.get('count')) || 10
 const curParam = params.get('cur')
 
@@ -369,8 +369,8 @@ fetch('../src/json/'+id_+'.json')
         dataById = new Map(data.map(q => [q.id, q]))
 
         let filtered = data
-        if (themes && themes !== 'all') {
-            const selected = new Set(themes.split(','))
+        if (themes.length && !themes.includes('all')) {
+            const selected = new Set(themes)
             filtered = data.filter(q => selected.has(q.type))
         }
         allQuestions = filtered
