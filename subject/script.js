@@ -1,10 +1,12 @@
 const params = new URLSearchParams(window.location.search)
 const id = params.get('id')
-const storageKey = 'subjects_'+id
+const storageKey = 'subjects_' + id
 
 const subjects = document.getElementById('subjects')
 const countSelect = document.getElementById('countSelect')
 const customInput = document.getElementById('customCount')
+const timeSelect = document.getElementById('timeSelect')
+const customTimeInput = document.getElementById('customTime')
 const form = document.getElementById('testForm')
 const quitBtn = document.getElementById('quitBtn')
 
@@ -17,7 +19,9 @@ function saveState() {
     localStorage.setItem(storageKey, JSON.stringify({
         checked,
         countVal: countSelect.value,
-        customVal: customInput.value
+        customVal: customInput.value,
+        timeVal: timeSelect.value,
+        customTimeVal: customTimeInput.value
     }))
 }
 
@@ -28,13 +32,24 @@ function toggleRow(row, event) {
     cb.dispatchEvent(new Event('change', { bubbles: true }))
 }
 
-function restoreCount() {
+function restoreSelects() {
     const saved = getSaved()
     if (!saved) return
-    countSelect.value = saved.countVal
-    if (saved.countVal === 'custom') {
-        customInput.hidden = false
-        customInput.value = saved.customVal
+
+    if (saved.countVal) {
+        countSelect.value = saved.countVal
+        if (saved.countVal === 'custom') {
+            customInput.hidden = false
+            customInput.value = saved.customVal
+        }
+    }
+
+    if (saved.timeVal) {
+        timeSelect.value = saved.timeVal
+        if (saved.timeVal === 'custom') {
+            customTimeInput.hidden = false
+            customTimeInput.value = saved.customTimeVal
+        }
     }
 }
 
@@ -91,10 +106,18 @@ countSelect.addEventListener('change', () => {
     saveState()
 })
 
+timeSelect.addEventListener('change', () => {
+    const isCustom = timeSelect.value === 'custom'
+    customTimeInput.hidden = !isCustom
+    if (isCustom) customTimeInput.focus()
+    saveState()
+})
+
 customInput.addEventListener('input', saveState)
+customTimeInput.addEventListener('input', saveState)
 
 quitBtn.addEventListener('click', () => {
-    location.href = '../'
+    location.href = '/'
 })
 
 form.addEventListener('submit', e => {
@@ -115,12 +138,16 @@ form.addEventListener('submit', e => {
         ? customInput.value
         : (countSelect.value === '\u221e' ? '999999' : countSelect.value)
 
-    location.href = '../test/?'+new URLSearchParams({ id, count, themes })
+    const time = timeSelect.value === 'custom'
+        ? customTimeInput.value
+        : timeSelect.value
+
+    location.href = '/test/?' + new URLSearchParams({ id, count, themes, time })
 })
 
-restoreCount()
+restoreSelects()
 
-fetch('../src/json/'+id+'.json')
+fetch('/src/json/' + id + '.json')
     .then(r => r.json())
     .then(json => {
         renderSubjects(json)

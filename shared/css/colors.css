@@ -1,61 +1,40 @@
 :root {
-    --hue: 250;
-    --neutral-sat: 20%;
-
     --base-font-size: 1em;
     --h1-size: 1.8em;
     --h2-size: 1.3em;
 
-    --accent-sat: 50%;
-    --accent-l: 65%;
-    --accent-color: hsl(var(--hue) var(--accent-sat) var(--accent-l));
+    --accent-color: #8a7ad6;
+    --text-color: color-mix(in oklab, var(--accent-color) 12%, #e0e0e8);
 
-    --l-bg: 14%;
-    --l-element: 17%;
-    --l-element-hover: 19%;
-    --l-container: 21%;
-    --l-border: 27%;
-    --l-text: 90%;
-    --l-text-muted: 71%;
-
-    --bg-color: hsl(var(--hue) var(--neutral-sat) var(--l-bg));
-    --element-color: hsl(var(--hue) var(--neutral-sat) var(--l-element));
-    --element-hover-color: hsl(var(--hue) var(--neutral-sat) var(--l-element-hover));
-    --container-color: hsl(var(--hue) var(--neutral-sat) var(--l-container));
-    --border-color: hsl(var(--hue) var(--neutral-sat) var(--l-border));
-    --text-color: hsl(var(--hue) 15% var(--l-text));
-    --text-muted-color: hsl(var(--hue) 30% var(--l-text-muted) / 0.75);
+    --bg-color: #1f1f26;
+    --element-color: #25252d;
+    --element-hover-color: #2a2a33;
+    --container-color: #2c2c35;
+    --modal-color: #2c2c35;
+    --border-color: #3a3a45;
+    --text-muted-color: #b1b1bb;
 
     --button-color: color-mix(in oklab, var(--accent-color) 80%, black);
     --button-hover-color: color-mix(in oklab, var(--button-color) 85%, white);
     --button-accent-color: color-mix(in oklab, var(--accent-color) 70%, black);
     --button-accent-hover-color: color-mix(in oklab, var(--button-accent-color) 85%, white);
 
-    --badge-color: rgb(128 128 128 / 0.35);
-    --shadow-color: rgb(0 0 0 / 0.5);
+    --badge-color: #80808059;
+    --shadow-color: #00000080;
 
-    --state-sat: 50%;
-    --state-l-bg: 18%;
-    --state-l-border: 38%;
-    --state-l-text: 82%;
+    --correct-color: #4ec168;
+    --wrong-color: #de2b2b;
+    --unsure-color: #ff9e00;
 
-    --correct-hue: 140;
-    --wrong-hue: 0;
-    --unsure-hue: 50;
+    --correct-bg-color: color-mix(in oklab, var(--correct-color) 50%, var(--container-color));
+    --correct-border-color: color-mix(in oklab, var(--correct-color) 75%, var(--container-color));
+    --correct-text-color: color-mix(in oklab, var(--correct-color) 20%, white);
 
-    --unsure-sat: 60%;
-    --unsure-l-border: 45%;
-    --unsure-l-text: 85%;
+    --wrong-bg-color: color-mix(in oklab, var(--wrong-color) 50%, var(--container-color));
+    --wrong-border-color: color-mix(in oklab, var(--wrong-color) 75%, var(--container-color));
+    --wrong-text-color: color-mix(in oklab, var(--wrong-color) 20%, white);
 
-    --correct-bg-color: hsl(var(--correct-hue) var(--state-sat) var(--state-l-bg));
-    --correct-border-color: hsl(var(--correct-hue) var(--state-sat) var(--state-l-border));
-    --correct-text-color: hsl(var(--correct-hue) var(--state-sat) var(--state-l-text));
-
-    --wrong-bg-color: hsl(var(--wrong-hue) var(--state-sat) var(--state-l-bg));
-    --wrong-border-color: hsl(var(--wrong-hue) var(--state-sat) var(--state-l-border));
-    --wrong-text-color: hsl(var(--wrong-hue) var(--state-sat) var(--state-l-text));
-
-    --unsure-bg-color: hsl(var(--unsure-hue) var(--unsure-sat) var(--state-l-bg));
-    --unsure-border-color: hsl(var(--unsure-hue) var(--unsure-sat) var(--unsure-l-border));
-    --unsure-text-color: hsl(var(--unsure-hue) var(--unsure-sat) var(--unsure-l-text));
+    --unsure-bg-color: color-mix(in oklab, var(--unsure-color) 50%, var(--container-color));
+    --unsure-border-color: color-mix(in oklab, var(--unsure-color) 75%, var(--container-color));
+    --unsure-text-color: color-mix(in oklab, var(--unsure-color) 20%, white);
 }

@@ -1,280 +1,700 @@
-(() => {
-    const STORAGE_KEY = 'siteSettings'
-    const root = document.documentElement
-
-    const CONFIG = [
-        { key: 'accent', label: 'Акцентный цвет', cssVar: '--accent-color', type: 'color' },
-        { key: 'hue', label: 'Оттенок темы', cssVar: '--hue', type: 'range', min: 0, max: 360, step: 1, unit: '' },
-        { key: 'accentSat', label: 'Насыщенность акцента', cssVar: '--accent-sat', type: 'range', min: 0, max: 100, step: 1, unit: '%', also: [{ cssVar: '--neutral-sat', factor: 0.4, unit: '%' }] },
-        { key: 'accentL', label: 'Яркость акцента', cssVar: '--accent-l', type: 'range', min: 30, max: 85, step: 1, unit: '%' },
-        { key: 'bgL', label: 'Яркость фона', cssVar: '--l-bg', type: 'range', min: 4, max: 40, step: 1, unit: '%' },
-        { key: 'containerL', label: 'Яркость карточки', cssVar: '--l-container', type: 'range', min: 8, max: 45, step: 1, unit: '%' },
-        { key: 'fontSize', label: 'Размер шрифта', cssVar: '--base-font-size', type: 'range', min: 0.8, max: 1.5, step: 0.05, unit: 'em' },
-        { key: 'h1', label: 'Размер заголовка h1', cssVar: '--h1-size', type: 'range', min: 1.2, max: 3, step: 0.1, unit: 'em' },
-        { key: 'h2', label: 'Размер заголовка h2', cssVar: '--h2-size', type: 'range', min: 1, max: 2.5, step: 0.1, unit: 'em' },
-        { key: 'correctHue', label: 'Оттенок: правильно', cssVar: '--correct-hue', type: 'range', min: 0, max: 360, step: 1, unit: '' },
-        { key: 'wrongHue', label: 'Оттенок: неправильно', cssVar: '--wrong-hue', type: 'range', min: 0, max: 360, step: 1, unit: '' },
-        { key: 'unsureHue', label: 'Оттенок: одинаковые правильные ответы', cssVar: '--unsure-hue', type: 'range', min: 0, max: 360, step: 1, unit: '' }
-    ]
-
-    const THEME_KEYS = ['hue', 'accentSat', 'accentL']
-    const accentCfg = CONFIG[0]
-    const defaults = {}
-    const controls = {}
-    let saved = {}
-
-    function byKey(k) {
-        return CONFIG.find(c => c.key === k)
-    }
-
-    function rgbToHex(rgb) {
-        const m = rgb.match(/[\d.]+/g)
-        if (!m || m.length < 3) return '#8a7ad6'
-        return '#'+m.slice(0, 3).map(n => Math.round(parseFloat(n)).toString(16).padStart(2, '0')).join('')
-    }
-
-    function hexToHsl(hex) {
-        const r = parseInt(hex.slice(1, 3), 16)/255
-        const g = parseInt(hex.slice(3, 5), 16)/255
-        const b = parseInt(hex.slice(5, 7), 16)/255
-        const max = Math.max(r, g, b)
-        const min = Math.min(r, g, b)
-        const l = (max+min)/2
-        const d = max-min
-        let h = 0
-        let s = 0
-        if (d) {
-            s = d/(1-Math.abs(2*l-1))
-            if (max === r) h = ((g-b)/d)%6
-            else if (max === g) h = (b-r)/d+2
-            else h = (r-g)/d+4
-            h *= 60
-            if (h < 0) h += 360
-        }
-        return { h: Math.round(h), s: Math.round(s*100), l: Math.round(l*100) }
-    }
-
-    function computedAccentHex() {
-        const probe = document.createElement('div')
-        probe.style.color = 'var(--accent-color)'
-        probe.style.display = 'none'
-        document.body.appendChild(probe)
-        const rgb = getComputedStyle(probe).color
-        probe.remove()
-        return rgbToHex(rgb)
-    }
-
-    function clearVars(c) {
-        root.style.removeProperty(c.cssVar)
-        ;(c.also || []).forEach(a => root.style.removeProperty(a.cssVar))
-    }
-
-    function readDefaults() {
-        CONFIG.forEach(clearVars)
-        const accentHex = computedAccentHex()
-        const cs = getComputedStyle(root)
-        CONFIG.forEach(c => {
-            defaults[c.key] = c.type === 'color' ? accentHex : String(parseFloat(cs.getPropertyValue(c.cssVar)))
-        })
-    }
-
-    function load() {
-        try { saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {} } catch (e) { saved = {} }
-        delete saved[accentCfg.key]
-    }
-
-    function persist() {
+const Storage = {
+    get(key) {
         try {
-            if (Object.keys(saved).length) localStorage.setItem(STORAGE_KEY, JSON.stringify(saved))
-            else localStorage.removeItem(STORAGE_KEY)
+            return localStorage.getItem(key)
+        } catch (e) {
+            return null
+        }
+    },
+
+    set(key, value) {
+        try {
+            localStorage.setItem(key, value)
         } catch (e) {}
+    },
+
+    remove(key) {
+        try {
+            localStorage.removeItem(key)
+        } catch (e) {}
+    },
+
+    json(key, fallback = {}) {
+        try {
+            return JSON.parse(this.get(key)) ?? fallback
+        } catch (e) {
+            return fallback
+        }
+    }
+}
+
+class Setting {
+    constructor({key, label, get, set, reset, defaultValue, type = 'text', attrs = {}, cssName = null, changed = null}) {
+        this.key = key
+        this.label = label
+        this.type = type
+        this.attrs = attrs
+        this.defaultValue = defaultValue
+        this.cssName = cssName
+        this._get = get
+        this._set = set
+        this._reset = reset
+        this._changed = changed
     }
 
-    function apply(c) {
-        if (c.type === 'color') return
-        const has = c.key in saved
-        if (has) root.style.setProperty(c.cssVar, saved[c.key] + c.unit)
-        else root.style.removeProperty(c.cssVar)
-        ;(c.also || []).forEach(a => {
-            if (has) root.style.setProperty(a.cssVar, (parseFloat(saved[c.key])*a.factor).toFixed(1) + a.unit)
-            else root.style.removeProperty(a.cssVar)
-        })
+    read() {
+        if (this._get) return this._get(this)
+        return this.defaultValue
     }
 
-    function refreshControl(c) {
-        const ctl = controls[c.key]
-        if (c.type === 'color') {
-            const hex = computedAccentHex()
-            ctl.input.value = hex
-            ctl.output.textContent = hex
-            ctl.reset.disabled = !THEME_KEYS.some(k => k in saved)
+    write(value) {
+        if (this._set) this._set(value, this)
+    }
+
+    clear() {
+        if (this._reset) this._reset(this)
+    }
+
+    isChanged() {
+        if (this._changed) return this._changed()
+        return String(this.read()) !== String(this.defaultValue)
+    }
+}
+
+class RangeSetting extends Setting {
+    constructor(opts) {
+        super({...opts, type: 'range', attrs: {min: opts.min, max: opts.max, step: opts.step ?? 1}})
+        this.unit = opts.unit ?? ''
+    }
+}
+
+class CheckboxSetting extends Setting {
+    constructor(opts) {
+        super({...opts, type: 'checkbox'})
+    }
+}
+
+// Цвет всегда хранится как {r, g, b, a}. HEX принимается всегда,
+// слайдеры RGB / HSL раскрываются по кнопке.
+class ColorSetting extends Setting {
+    constructor(opts) {
+        super({...opts, type: 'color'})
+        this.mode = 'rgb'
+        this.expanded = false
+        this._rgba = opts.rgba
+        this._applyRgba = opts.applyRgba
+    }
+
+    rgba() {
+        return this._rgba()
+    }
+
+    writeRgba(c) {
+        this._applyRgba(c)
+    }
+
+    read() {
+        return rgbToHex(this.rgba())
+    }
+
+    write(hex) {
+        this.writeRgba({...hexToRgb(hex), a: this.rgba().a})
+    }
+
+    // Текст поля: HEX (с альфой при a < 1), либо "R, G, B, A" / "H, S, L, A".
+    text(format) {
+        const c = this.rgba()
+        const a = +c.a.toFixed(2)
+        if (format === 'hex') return rgbaToHex(c)
+        if (format === 'rgb') return `${c.r}, ${c.g}, ${c.b}, ${a}`
+        const hsl = rgbToHsl(c)
+        return `${hsl.h}, ${hsl.s}, ${hsl.l}, ${a}`
+    }
+
+    // Разбирает текст поля. HEX принимается всегда, остальное по формату.
+    parseText(text, format) {
+        const t = text.trim()
+        const hex = t.match(/^#?([0-9a-f]{6})([0-9a-f]{2})?$/i)
+
+        if (hex) {
+            const a = hex[2] ? Math.round(parseInt(hex[2], 16)/255*100)/100 : this.rgba().a
+            return {...hexToRgb('#' + hex[1]), a}
+        }
+
+        const parts = t.split(',').map(s => parseFloat(s))
+        if (parts.length < 3 || parts.slice(0, 3).some(isNaN)) return null
+
+        const a = parts[3] !== undefined && !isNaN(parts[3]) ? clamp(parts[3], 0, 1) : this.rgba().a
+
+        if (format === 'rgb') {
+            return {
+                r: clamp(Math.round(parts[0]), 0, 255),
+                g: clamp(Math.round(parts[1]), 0, 255),
+                b: clamp(Math.round(parts[2]), 0, 255),
+                a
+            }
+        }
+
+        return {
+            ...hslToRgb({h: clamp(parts[0], 0, 360), s: clamp(parts[1], 0, 100), l: clamp(parts[2], 0, 100)}),
+            a
+        }
+    }
+
+    channelValues(mode) {
+        const c = this.rgba()
+        if (mode === 'rgb') return c
+        return {...rgbToHsl(c), a: c.a}
+    }
+
+    setChannel(mode, name, value) {
+        const v = +value
+        const cur = this.rgba()
+
+        if (name === 'a') {
+            this.writeRgba({...cur, a: v})
             return
         }
-        const value = c.key in saved ? saved[c.key] : defaults[c.key]
-        ctl.input.value = value
-        ctl.output.textContent = value + c.unit
-        ctl.reset.disabled = !(c.key in saved)
-    }
 
-    function refreshAll() {
-        CONFIG.forEach(refreshControl)
-    }
-
-    function setValue(c, value) {
-        if (value === defaults[c.key]) delete saved[c.key]
-        else saved[c.key] = value
-        apply(c)
-        refreshAll()
-        persist()
-    }
-
-    function setAccentFromColor(hex) {
-        const { h, s, l } = hexToHsl(hex)
-        const values = { hue: h, accentSat: s, accentL: Math.min(85, Math.max(30, l)) }
-        Object.entries(values).forEach(([k, v]) => {
-            const str = String(v)
-            if (str === defaults[k]) delete saved[k]
-            else saved[k] = str
-            apply(byKey(k))
-        })
-        CONFIG.forEach(c => { if (c.type !== 'color') refreshControl(c) })
-        const ctl = controls[accentCfg.key]
-        ctl.output.textContent = hex
-        ctl.reset.disabled = !THEME_KEYS.some(k => k in saved)
-        persist()
-    }
-
-    function resetOne(c) {
-        if (c.type === 'color') THEME_KEYS.forEach(k => { delete saved[k]; apply(byKey(k)) })
-        else { delete saved[c.key]; apply(c) }
-        refreshAll()
-        persist()
-    }
-
-    function resetAll() {
-        saved = {}
-        CONFIG.forEach(apply)
-        refreshAll()
-        persist()
-    }
-
-    function injectStyle() {
-        const style = document.createElement('style')
-        style.textContent = `
-            .st-dialog {
-                width: calc(100% - 2em); max-width: 480px; max-height: 90vh; overflow-y: auto;
-                padding: 1.5em; box-sizing: border-box; border-radius: 2px;
-                background-color: var(--container-color); color: var(--text-color);
-                border: 1px solid var(--border-color); box-shadow: 0 10px 40px var(--shadow-color);
-                font-family: inherit;
-            }
-            .st-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
-            .st-head, .st-label, .st-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.8em; }
-            .st-body { display: flex; flex-direction: column; gap: 1em; margin: 1em 0; }
-            .st-row { display: flex; flex-direction: column; gap: 0.4em; }
-            .st-label output { color: var(--text-muted-color); font-size: 0.85em; margin-left: auto; }
-            .st-row input[type="range"] { width: 100%; accent-color: var(--accent-color); }
-            .st-row input[type="color"] { width: 100%; height: 2.2em; padding: 0; background: none; border: 1px solid var(--border-color); cursor: pointer; }
-            .st-small { width: auto; padding: 0.3em 0.8em; font-size: 0.85em; }
-            .st-small:disabled { opacity: 0.4; cursor: default; }
-            .st-preview { display: flex; flex-direction: column; gap: 0.6em; padding: 1em; background-color: var(--bg-color); border: 1px solid var(--border-color); }
-            .st-preview > * { margin: 0; }
-            .st-chip { padding: 0.4em 0.75em; border: 1px solid; border-radius: 2px; }
-            .st-chip.ok { background-color: var(--correct-bg-color); border-color: var(--correct-border-color); color: var(--correct-text-color); }
-            .st-chip.bad { background-color: var(--wrong-bg-color); border-color: var(--wrong-border-color); color: var(--wrong-text-color); }
-            .st-chip.unsure { background-color: var(--unsure-bg-color); border-color: var(--unsure-border-color); color: var(--unsure-text-color); }
-            .st-chip.neutral { background-color: var(--element-color); border-color: var(--border-color); }
-        `
-        document.head.appendChild(style)
-    }
-
-    function buildDialog() {
-        const dialog = document.createElement('dialog')
-        const mq = window.matchMedia('(max-width: 600px)')
-        function applyMobile() {
-            dialog.style.paddingLeft = mq.matches ? '4.5em' : ''
-            dialog.style.overscrollBehavior = mq.matches ? 'contain' : ''
+        if (mode === 'rgb') {
+            this.writeRgba({...cur, [name]: v})
+            return
         }
-        applyMobile()
-        mq.addEventListener('change', applyMobile)
 
-        dialog.className = 'st-dialog'
-        dialog.innerHTML = `
-            <div class="st-head">
-                <h2 class="accent-color">Настройки</h2>
-                <button type="button" class="st-small secondary" data-close>Закрыть</button>
-            </div>
-            <div class="st-body" data-body></div>
-            <div class="st-preview">
-                <p class="muted-color" style="font-size:0.85em;text-transform:uppercase">Пример</p>
-                <h1 class="accent-color">Заголовок h1</h1>
-                <h2 class="accent-color">Заголовок h2</h2>
-                <p>Обычный текст страницы с <span class="accent-color">акцентом</span>.</p>
-                <div class="st-chip neutral">Вариант ответа</div>
-                <div class="st-chip ok">Правильный ответ</div>
-                <div class="st-chip bad">Неправильный ответ</div>
-                <div class="st-chip unsure">Несколько одинаковых правильных ответов</div>
-                <button type="button">Кнопка</button>
-            </div>
-            <div class="st-foot" style="margin-top:1em">
-                <button type="button" class="st-small secondary" data-reset-all>Сбросить все</button>
-                <button type="button" class="st-small" data-close>Готово</button>
-            </div>
-        `
-
-        const body = dialog.querySelector('[data-body]')
-        CONFIG.forEach(c => {
-            const row = document.createElement('div')
-            row.className = 'st-row'
-            row.innerHTML = `
-                <div class="st-label">
-                    <span>${c.label}</span>
-                    <output></output>
-                    <button type="button" class="st-small secondary">Сбросить</button>
-                </div>
-                <input type="${c.type}" ${c.type === 'range' ? `min="${c.min}" max="${c.max}" step="${c.step}"` : ''}>
-            `
-            const input = row.querySelector('input')
-            const output = row.querySelector('output')
-            const reset = row.querySelector('button')
-
-            if (c.type === 'range') input.style.touchAction = 'pan-y'
-
-            input.addEventListener('input', () => {
-                if (c.type === 'color') setAccentFromColor(input.value)
-                else setValue(c, input.value)
-            })
-            reset.addEventListener('click', () => resetOne(c))
-
-            controls[c.key] = { input, output, reset }
-            body.appendChild(row)
-        })
-
-        dialog.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => dialog.close()))
-        dialog.querySelector('[data-reset-all]').addEventListener('click', resetAll)
-        dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close() })
-
-        document.body.appendChild(dialog)
-        return dialog
+        const hsl = {...rgbToHsl(cur), [name]: v}
+        this.writeRgba({...hslToRgb(hsl), a: cur.a})
     }
 
-    function init() {
-        readDefaults()
-        load()
-        injectStyle()
-        CONFIG.forEach(apply)
-        const dialog = buildDialog()
-        refreshAll()
+    channels() {
+        return {
+            rgb: [
+                {name: 'r', label: 'R', min: 0, max: 255, step: 1},
+                {name: 'g', label: 'G', min: 0, max: 255, step: 1},
+                {name: 'b', label: 'B', min: 0, max: 255, step: 1},
+                {name: 'a', label: 'A', min: 0, max: 1, step: 0.01}
+            ],
+            hsl: [
+                {name: 'h', label: 'H', min: 0, max: 360, step: 1},
+                {name: 's', label: 'S', min: 0, max: 100, step: 1},
+                {name: 'l', label: 'L', min: 0, max: 100, step: 1},
+                {name: 'a', label: 'A', min: 0, max: 1, step: 0.01}
+            ]
+        }
+    }
+}
 
-        window.openSettings = () => dialog.showModal()
-        document.addEventListener('click', e => {
-            if (e.target.closest('[data-open-settings]')) {
-                e.preventDefault()
-                dialog.showModal()
+class Group {
+    constructor(title, settings = [], {open = false} = {}) {
+        this.title = title
+        this.settings = settings
+        this.open = open
+    }
+}
+
+const root = document.documentElement
+
+function clamp(n, min, max) {
+    return Math.min(max, Math.max(min, n))
+}
+
+function hexToRgb(hex) {
+    return {
+        r: parseInt(hex.slice(1, 3), 16),
+        g: parseInt(hex.slice(3, 5), 16),
+        b: parseInt(hex.slice(5, 7), 16)
+    }
+}
+
+function rgbToHex({r, g, b}) {
+    return '#' + [r, g, b].map(n => Math.round(n).toString(16).padStart(2, '0')).join('')
+}
+
+function rgbaToHex({r, g, b, a}) {
+    const alpha = a < 1 ? Math.round(clamp(a, 0, 1)*255).toString(16).padStart(2, '0') : ''
+    return rgbToHex({r, g, b}) + alpha
+}
+
+function rgbToHsl({r, g, b}) {
+    r /= 255
+    g /= 255
+    b /= 255
+    const max = Math.max(r, g, b)
+    const min = Math.min(r, g, b)
+    const l = (max + min) / 2
+    const d = max - min
+    let h = 0
+    let s = 0
+
+    if (d) {
+        s = d / (1 - Math.abs(2*l - 1))
+        if (max === r) h = ((g - b) / d) % 6
+        else if (max === g) h = (b - r) / d + 2
+        else h = (r - g) / d + 4
+        h = (h*60 + 360) % 360
+    }
+
+    return {h: Math.round(h), s: Math.round(s*100), l: Math.round(l*100)}
+}
+
+function hslToRgb({h, s, l}) {
+    s /= 100
+    l /= 100
+    const c = (1 - Math.abs(2*l - 1)) * s
+    const x = c * (1 - Math.abs((h/60) % 2 - 1))
+    const m = l - c / 2
+    let r = 0
+    let g = 0
+    let b = 0
+
+    if (h < 60) [r, g, b] = [c, x, 0]
+    else if (h < 120) [r, g, b] = [x, c, 0]
+    else if (h < 180) [r, g, b] = [0, c, x]
+    else if (h < 240) [r, g, b] = [0, x, c]
+    else if (h < 300) [r, g, b] = [x, 0, c]
+    else [r, g, b] = [c, 0, x]
+
+    return {r: Math.round((r + m)*255), g: Math.round((g + m)*255), b: Math.round((b + m)*255)}
+}
+
+// Читает реальный цвет CSS-переменной вместе с альфой.
+function computedVarRgba(cssVar) {
+    const probe = document.createElement('div')
+    probe.style.color = `var(${cssVar})`
+    probe.style.display = 'none'
+    document.body.appendChild(probe)
+    const m = getComputedStyle(probe).color.match(/[\d.]+/g)
+    probe.remove()
+    if (!m || m.length < 3) return {r: 0, g: 0, b: 0, a: 1}
+    return {r: +m[0], g: +m[1], b: +m[2], a: m[3] !== undefined ? +m[3] : 1}
+}
+
+const themeStore = {
+    read() {
+        return Storage.json('settings')
+    },
+
+    write(obj) {
+        if (Object.keys(obj).length) Storage.set('settings', JSON.stringify(obj))
+        else Storage.remove('settings')
+    }
+}
+
+function themeRange(key, label, cssName, min, max, step, unit = '', defaultValue) {
+    return new RangeSetting({
+        key,
+        label,
+        min,
+        max,
+        step,
+        unit,
+        defaultValue,
+        cssName,
+        get() {
+            const stored = themeStore.read()
+            return key in stored ? stored[key] : defaultValue
+        },
+        set(value) {
+            const stored = themeStore.read()
+            stored[key] = value
+            themeStore.write(stored)
+            root.style.setProperty(cssName, value + unit)
+        },
+        reset() {
+            const stored = themeStore.read()
+            delete stored[key]
+            themeStore.write(stored)
+            root.style.removeProperty(cssName)
+        }
+    })
+}
+
+// Цвет CSS-переменной, сохраняется под своим ключом.
+function colorVar(key, label, cssVar) {
+    return new ColorSetting({
+        key,
+        label,
+        changed() {
+            return key in themeStore.read()
+        },
+        rgba() {
+            const stored = themeStore.read()[key]
+            return stored ?? computedVarRgba(cssVar)
+        },
+        applyRgba(c) {
+            const stored = themeStore.read()
+            stored[key] = c
+            themeStore.write(stored)
+            root.style.setProperty(cssVar, `rgba(${c.r}, ${c.g}, ${c.b}, ${c.a})`)
+        },
+        reset() {
+            const stored = themeStore.read()
+            delete stored[key]
+            themeStore.write(stored)
+            root.style.removeProperty(cssVar)
+        }
+    })
+}
+
+const accentSetting = colorVar('accent', 'Акцентный цвет', '--accent-color')
+
+const CONFIG = [
+    new Group('Цвета', [
+        accentSetting,
+        colorVar('bgColor', 'Фон страницы', '--bg-color'),
+        colorVar('containerColor', 'Карточка', '--container-color'),
+        colorVar('modalColor', 'Модалка', '--modal-color'),
+        colorVar('correctColor', 'Правильно', '--correct-color'),
+        colorVar('wrongColor', 'Неправильно', '--wrong-color'),
+        colorVar('unsureColor', 'Одинаковые правильные ответы', '--unsure-color')
+    ]),
+
+    new Group('Размеры', [
+        themeRange('fontSize', 'Размер шрифта', '--base-font-size', 0.8, 1.5, 0.05, 'em', 1),
+        themeRange('h1', 'Размер заголовка h1', '--h1-size', 1.2, 3, 0.1, 'em', 2),
+        themeRange('h2', 'Размер заголовка h2', '--h2-size', 1, 2.5, 0.1, 'em', 1.5)
+    ]),
+
+    new Group('Прочее', [
+        new CheckboxSetting({
+            key: 'fast',
+            label: 'Быстрее показывать новый вопрос',
+            defaultValue: false,
+            get() {
+                return Storage.get('fastMode') === 'true'
+            },
+            set(v) {
+                Storage.set('fastMode', v)
+                const box = document.getElementById('fastMode')
+                if (box) box.checked = v
             }
         })
+    ])
+]
+
+function allSettings() {
+    return CONFIG.flatMap(g => g.settings)
+}
+
+function injectStyle() {
+    if (document.querySelector('link[data-st-styles]')) return
+    const link = document.createElement('link')
+    link.rel = 'stylesheet'
+    link.href = '/shared/css/settings.css'
+    link.dataset.stStyles = ''
+    document.head.appendChild(link)
+}
+
+// Фон канала: показывает, что изменит слайдер.
+function channelGradient(mode, name, cur) {
+    if (name === 'a') {
+        const solid = mode === 'rgb'
+            ? `rgb(${cur.r}, ${cur.g}, ${cur.b})`
+            : `hsl(${cur.h} ${cur.s}% ${cur.l}%)`
+        return `linear-gradient(to right, transparent, ${solid})`
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init)
-    else init()
-})()
+    if (mode === 'rgb') {
+        const from = {...cur, [name]: 0}
+        const to = {...cur, [name]: 255}
+        return `linear-gradient(to right, rgb(${from.r}, ${from.g}, ${from.b}), rgb(${to.r}, ${to.g}, ${to.b}))`
+    }
+
+    if (name === 'h') {
+        const stops = [0, 60, 120, 180, 240, 300, 360].map(h => `hsl(${h} 100% 50%)`)
+        return `linear-gradient(to right, ${stops.join(', ')})`
+    }
+
+    if (name === 's') {
+        return `linear-gradient(to right, hsl(${cur.h} 0% ${cur.l}%), hsl(${cur.h} 100% ${cur.l}%))`
+    }
+
+    return `linear-gradient(to right, hsl(${cur.h} ${cur.s}% 0%), hsl(${cur.h} ${cur.s}% 50%), hsl(${cur.h} ${cur.s}% 100%))`
+}
+
+const controls = []
+
+function buildColorField(setting) {
+    const wrap = document.createElement('div')
+    wrap.className = 'st-row st-color'
+    wrap.innerHTML = `
+        <div class="st-color-line">
+            <input type="color" data-picker title="Выбрать цвет">
+            <span class="st-color-name">${setting.label}</span>
+            <input type="text" class="st-hex" data-hex spellcheck="false">
+            <button type="button" class="st-small secondary st-icon-btn" data-reset title="Сбросить">↺</button>
+            <button type="button" class="st-small secondary st-toggle" data-toggle title="Слайдеры">⋯</button>
+        </div>
+        <div class="st-color-details" data-details hidden>
+            <input type="text" class="st-hex st-fmt" data-fmt spellcheck="false">
+            <div class="st-modes">
+                <button type="button" class="st-small secondary" data-mode="rgb">RGB</button>
+                <button type="button" class="st-small secondary" data-mode="hsl">HSL</button>
+            </div>
+            <div data-channels></div>
+        </div>
+    `
+
+    const picker = wrap.querySelector('[data-picker]')
+    const hexInput = wrap.querySelector('[data-hex]')
+    const fmtInput = wrap.querySelector('[data-fmt]')
+    const resetBtn = wrap.querySelector('[data-reset]')
+    const toggleBtn = wrap.querySelector('[data-toggle]')
+    const details = wrap.querySelector('[data-details]')
+    const channelsBox = wrap.querySelector('[data-channels]')
+    const modeBtns = wrap.querySelectorAll('[data-mode]')
+
+    // Обновляет HEX, пикер, поле режима, значения и фон слайдеров, не пересоздавая их.
+    function syncChannels() {
+        if (document.activeElement !== hexInput) hexInput.value = setting.text('hex')
+        if (document.activeElement !== picker) picker.value = setting.read()
+
+        if (!setting.expanded) return
+
+        if (document.activeElement !== fmtInput) fmtInput.value = setting.text(setting.mode)
+
+        const cur = setting.channelValues(setting.mode)
+
+        channelsBox.querySelectorAll('.st-channel').forEach(row => {
+            const name = row.dataset.name
+            const input = row.querySelector('input')
+            const out = row.querySelector('output')
+
+            if (document.activeElement !== input) input.value = cur[name]
+            out.textContent = name === 'a' ? (+cur.a).toFixed(2) : cur[name]
+            input.style.background = channelGradient(setting.mode, name, cur)
+        })
+    }
+
+    // Пересоздаёт слайдеры только при смене режима.
+    function renderChannels() {
+        modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === setting.mode))
+        channelsBox.innerHTML = ''
+
+        setting.channels()[setting.mode].forEach(ch => {
+            const row = document.createElement('label')
+            row.className = 'st-channel'
+            row.dataset.name = ch.name
+            row.innerHTML = `<span>${ch.label}</span><input type="range" min="${ch.min}" max="${ch.max}" step="${ch.step}"><output></output>`
+            row.querySelector('input').addEventListener('input', e => {
+                setting.setChannel(setting.mode, ch.name, e.target.value)
+                refresh()
+            })
+            channelsBox.appendChild(row)
+        })
+
+        syncChannels()
+    }
+
+    function setExpanded(value) {
+        setting.expanded = value
+        details.hidden = !value
+        toggleBtn.classList.toggle('active', value)
+        if (value) renderChannels()
+        else syncChannels()
+    }
+
+    toggleBtn.addEventListener('click', () => setExpanded(!setting.expanded))
+
+    modeBtns.forEach(b => b.addEventListener('click', () => {
+        setting.mode = b.dataset.mode
+        renderChannels()
+    }))
+
+    picker.addEventListener('input', () => {
+        setting.write(picker.value)
+        refresh()
+    })
+
+    hexInput.addEventListener('input', () => {
+        const c = setting.parseText(hexInput.value, 'hex')
+        if (!c) return
+        setting.writeRgba(c)
+        refresh()
+    })
+
+    fmtInput.addEventListener('input', () => {
+        const c = setting.parseText(fmtInput.value, setting.mode)
+        if (!c) return
+        setting.writeRgba(c)
+        refresh()
+    })
+
+    resetBtn.addEventListener('click', () => {
+        setting.clear()
+        refresh()
+    })
+
+    controls.push({setting, input: picker, output: null, resetBtn, sync: syncChannels})
+    setExpanded(false)
+    return wrap
+}
+
+function buildField(setting) {
+    if (setting.type === 'color') return buildColorField(setting)
+
+    const row = document.createElement('div')
+    row.className = 'st-row'
+
+    let input
+    let output = null
+    let resetBtn = null
+
+    if (setting.type === 'checkbox') {
+        row.classList.add('inline')
+        const lbl = document.createElement('label')
+        input = document.createElement('input')
+        input.type = 'checkbox'
+        lbl.append(input, setting.label)
+        row.appendChild(lbl)
+    } else {
+        const head = document.createElement('div')
+        head.className = 'st-label'
+        head.innerHTML = `<span>${setting.label}</span><output></output><button type="button" class="st-small secondary">Сбросить</button>`
+        output = head.querySelector('output')
+        resetBtn = head.querySelector('button')
+
+        input = document.createElement('input')
+        input.type = setting.type
+        Object.entries(setting.attrs).forEach(([k, v]) => {
+            if (v !== undefined) input.setAttribute(k, v)
+        })
+
+        row.append(head, input)
+        resetBtn.addEventListener('click', () => {
+            setting.clear()
+            refresh()
+        })
+    }
+
+    input.addEventListener('input', () => {
+        setting.write(setting.type === 'checkbox' ? input.checked : input.value)
+        refresh()
+    })
+
+    controls.push({setting, input, output, resetBtn})
+    return row
+}
+
+function refresh() {
+    controls.forEach(c => {
+        const {setting, input, output, resetBtn, sync} = c
+        const value = setting.read()
+
+        if (setting.type === 'checkbox') input.checked = !!value
+        else if (setting.type !== 'color') input.value = value
+
+        if (output) {
+            if (setting.type === 'range') output.textContent = value + setting.unit
+            else output.textContent = ''
+        }
+
+        if (resetBtn) resetBtn.disabled = !setting.isChanged()
+        if (sync) sync()
+    })
+}
+
+function buildModal() {
+    const dialog = document.createElement('dialog')
+    dialog.className = 'st-dialog'
+    dialog.innerHTML = `
+        <div class="st-head">
+            <h2 class="accent-color">Настройки</h2>
+            <button type="button" class="st-small secondary" data-close>Закрыть</button>
+        </div>
+        <div class="st-body" data-body></div>
+        <div class="st-preview">
+            <p class="muted-color" style="font-size:0.85em;text-transform:uppercase">Пример</p>
+            <h1 class="accent-color">Заголовок h1</h1>
+            <h2 class="accent-color">Заголовок h2</h2>
+            <p>Обычный текст страницы с <span class="accent-color">акцентом</span>.</p>
+            <div class="st-chip neutral">Вариант ответа</div>
+            <div class="st-chip ok">Правильный ответ</div>
+            <div class="st-chip bad">Неправильный ответ</div>
+            <div class="st-chip unsure">Несколько одинаковых правильных ответов</div>
+            <button type="button">Кнопка</button>
+        </div>
+        <div class="st-foot" style="margin-top:1em">
+            <button type="button" class="st-small secondary" data-reset-all>Сбросить все</button>
+            <button type="button" class="st-small" data-close>Готово</button>
+        </div>
+    `
+
+    const body = dialog.querySelector('[data-body]')
+
+    CONFIG.forEach(group => {
+        const det = document.createElement('details')
+        det.className = 'st-sec'
+        det.open = group.open
+        det.innerHTML = `<summary>${group.title}</summary>`
+        group.settings.forEach(s => det.appendChild(buildField(s)))
+        body.appendChild(det)
+    })
+
+    dialog.querySelectorAll('[data-close]').forEach(b => {
+        b.addEventListener('click', () => dialog.close())
+    })
+    dialog.querySelector('[data-reset-all]').addEventListener('click', resetAll)
+    dialog.addEventListener('click', e => {
+        if (e.target === dialog) dialog.close()
+    })
+
+    document.body.appendChild(dialog)
+    return dialog
+}
+
+function resetAll() {
+    allSettings().forEach(s => s.clear())
+    ;['settings', 'fastMode'].forEach(k => Storage.remove(k))
+    refresh()
+}
+
+function restoreTheme() {
+    const stored = themeStore.read()
+
+    Object.entries(stored).forEach(([k, v]) => {
+        const s = allSettings().find(x => x.key === k)
+        if (!s) return
+        if (s.type === 'range') s.write(v)
+        if (s.type === 'color' && typeof v === 'object') s.writeRgba(v)
+    })
+}
+
+function init() {
+    injectStyle()
+    restoreTheme()
+
+    const dialog = buildModal()
+    refresh()
+
+    document.querySelectorAll('[data-open-settings]').forEach(b => {
+        b.classList.add('gear')
+        b.setAttribute('aria-label', 'Настройки')
+    })
+
+    window.openSettings = () => {
+        refresh()
+        dialog.showModal()
+    }
+
+    document.addEventListener('click', e => {
+        const btn = e.target.closest('[data-open-settings]')
+        if (!btn) return
+
+        e.preventDefault()
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+
+        if (!reduced) {
+            btn.querySelector('svg')?.animate(
+                {transform: ['rotate(0deg)', 'rotate(180deg)']},
+                {duration: 450, easing: 'cubic-bezier(.34,1.56,.64,1)'}
+            )
+        }
+
+        setTimeout(() => {
+            refresh()
+            if (!dialog.open) dialog.showModal()
+        }, reduced ? 0 : 280)
+    })
+}
+
+init()
