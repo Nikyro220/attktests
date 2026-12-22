@@ -49,3 +49,11 @@ progress::-moz-progress-bar {
 [hidden] {
     display: none !important;
 }
+
+#examTimer {
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+#examTimer.low {
+    color: var(--wrong-text-color);
+}

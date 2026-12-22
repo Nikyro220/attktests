@@ -418,7 +418,7 @@ function startExam(reload) {
         end = timeParam === '∞' ? 'inf' : Date.now() + (parseInt(timeParam) || 45)*60000
         try { sessionStorage.setItem(STORAGE_KEY+':end', end) } catch (e) {}
     }
-    if (end === 'inf') { el.textContent = 'inf'; return }
+    if (end === 'inf') { el.hidden = true; return }
     const tick = () => {
         const left = Math.max(0, Math.ceil((end-Date.now())/1000))
         el.textContent = [left/3600, left%3600/60, left%60].map(n => String(Math.floor(n)).padStart(2, '0')).join(':')

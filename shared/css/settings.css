@@ -274,3 +274,45 @@
     outline: 2px solid var(--accent-color);
     outline-offset: 2px;
 }
+
+.st-dialog {
+    -webkit-user-select: none; 
+    user-select: none;
+}
+
+.st-dialog input[type="text"] {
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+@media (pointer: coarse) {
+    .st-dialog input[type="range"] {
+        pointer-events: none;
+    }
+
+    .st-dialog input[type="range"]::-webkit-slider-thumb {
+        pointer-events: auto;
+    }
+
+    .st-dialog input[type="range"]::-moz-range-thumb {
+        pointer-events: auto;
+    }
+}
+
+.st-color-line {
+    min-height: 44px;
+    cursor: pointer;
+}
+.st-arrow {
+    display: inline-block;
+    width: 0.45em;
+    height: 0.45em;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);       /* смотрит вправо */
+    transition: transform 0.2s ease; /* плавный поворот */
+}
+
+.st-toggle.active .st-arrow {
+    transform: rotate(45deg);        /* смотрит вниз */
+}

@@ -105,3 +105,39 @@ select:focus-visible {
 .reset-btn {
     padding: 0.3em 0.8em;
 }
+
+header.row {
+    width: 100%;
+    max-width: calc(600px + 2em); 
+    margin: 0 auto;
+    padding: 2.2em 1em 0;         
+    flex-wrap: wrap;
+}
+
+body:has(.lookup) header.row {
+    max-width: 700px;
+}
+
+header.row .header-btn {
+    width: 100%;
+    padding: 0.7em 1.5em;
+}
+
+main.grid {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+main.grid > .card {
+    justify-self: center;
+}
+
+.no-anim *,
+.no-anim *::before,
+.no-anim *::after {
+    transition: none !important;
+    animation: none !important;
+}
+
+.no-anim #timerBar {
+    display: none;
+}

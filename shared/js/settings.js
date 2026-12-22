@@ -336,6 +336,8 @@ function colorVar(key, label, cssVar) {
 }
 
 const accentSetting = colorVar('accent', 'Акцентный цвет', '--accent-color')
+const applyNoAnim = () => root.classList.toggle('no-anim', Storage.get('noAnim') === 'true')
+applyNoAnim() 
 
 const CONFIG = [
     new Group('Цвета', [
@@ -355,6 +357,22 @@ const CONFIG = [
     ]),
 
     new Group('Прочее', [
+        new CheckboxSetting({
+            key: 'noAnim',
+            label: 'Отключить анимации',
+            defaultValue: false,
+            get() {
+                return Storage.get('noAnim') === 'true'
+            },
+            set(v) {
+                Storage.set('noAnim', v)
+                applyNoAnim()
+            },
+            reset() {
+                Storage.remove('noAnim')
+                applyNoAnim()
+            }
+        }),
         new CheckboxSetting({
             key: 'fast',
             label: 'Быстрее показывать новый вопрос',
@@ -422,7 +440,7 @@ function buildColorField(setting) {
             <span class="st-color-name">${setting.label}</span>
             <input type="text" class="st-hex" data-hex spellcheck="false">
             <button type="button" class="st-small secondary st-icon-btn" data-reset title="Сбросить">↺</button>
-            <button type="button" class="st-small secondary st-toggle" data-toggle title="Слайдеры">⋯</button>
+            <button type="button" class="st-small secondary st-toggle" data-toggle title="Слайдеры"><span class="st-arrow"></span></button>
         </div>
         <div class="st-color-details" data-details hidden>
             <input type="text" class="st-hex st-fmt" data-fmt spellcheck="false">
@@ -493,8 +511,12 @@ function buildColorField(setting) {
         else syncChannels()
     }
 
-    toggleBtn.addEventListener('click', () => setExpanded(!setting.expanded))
+    toggleBtn.addEventListener('click', () => setExpanded(!setting.expanded))  
 
+    wrap.querySelector('.st-color-line').addEventListener('click', e => {
+        if (e.target.closest('input, button')) return  
+        setExpanded(!setting.expanded)
+    })
     modeBtns.forEach(b => b.addEventListener('click', () => {
         setting.mode = b.dataset.mode
         renderChannels()
@@ -634,9 +656,9 @@ function buildModal() {
         b.addEventListener('click', () => dialog.close())
     })
     dialog.querySelector('[data-reset-all]').addEventListener('click', resetAll)
-    dialog.addEventListener('click', e => {
-        if (e.target === dialog) dialog.close()
-    })
+    // dialog.addEventListener('click', e => {
+    //     if (e.target === dialog) dialog.close()
+    // })
 
     document.body.appendChild(dialog)
     return dialog
@@ -681,7 +703,7 @@ function init() {
         if (!btn) return
 
         e.preventDefault()
-        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+        const reduced = root.classList.contains('no-anim') || matchMedia('(prefers-reduced-motion: reduce)').matches
 
         if (!reduced) {
             btn.querySelector('svg')?.animate(
