@@ -400,8 +400,9 @@ const accentSetting = colorVar('accent', 'Акцентный цвет', '--accen
 
 const ANIMATIONS = [
     {key: 'buttons', label: 'Плавная подсветка кнопок'},
-    {key: 'gear', label: 'Задержка при открытии настроек'},
+    {key: 'gear', label: 'Задержка при открытии настроек', off: true},
     {key: 'arrow', label: 'Поворот стрелок настроек'},
+    {key: 'sections', label: 'Раскрытие разделов настроек'},
     {key: 'timer', label: 'Полоска до следующего вопроса'},
     {key: 'progress', label: 'Плавный прогресс теста'},
     {key: 'rgb', label: 'ЛГБТ рамка кнопок', off: true},
@@ -455,7 +456,7 @@ document.addEventListener('pointerdown', e => {
         .onfinish = () => dot.remove()
 })
 
-document.head.appendChild(Object.assign(document.createElement('script'), {src: '/shared/js/snow.js'}))
+document.head.appendChild(Object.assign(document.createElement('script'), {src: '/shared/js/snow.js', type: 'module'}))
 
 const animationSettings = [
     new CheckboxSetting({
@@ -637,13 +638,28 @@ function buildColorField(setting) {
     }
 
     function setExpanded(value) {
+        const animate = setting.expanded !== value && root.classList.contains('anim-sections')   
         setting.expanded = value
-        details.hidden = !value
         toggleBtn.classList.toggle('active', value)
-        if (value) renderChannels()
-        else syncChannels()
-    }
+        details.getAnimations().forEach(a => a.cancel())  
 
+        if (value) {
+            details.hidden = false
+            renderChannels()
+        } else {
+            syncChannels()
+        }
+
+        if (!animate) {
+            details.hidden = !value
+            return
+        }
+
+        const closed = {height: '0px', opacity: 0, overflow: 'hidden'}
+        const opened = {height: details.scrollHeight + 'px', opacity: 1, overflow: 'hidden'}
+        const animation = details.animate(value ? [closed, opened] : [opened, closed], {duration: 300, easing: 'ease-in-out'})
+        if (!value) animation.onfinish = () => details.hidden = true   
+    }
     toggleBtn.addEventListener('click', () => setExpanded(!setting.expanded))  
 
     wrap.querySelector('.st-color-line').addEventListener('click', e => {
@@ -764,6 +780,35 @@ function refresh() {
     })
 }
 
+function animateSection(det) {
+    const summary = det.querySelector('summary')
+    let animation = null
+
+    summary.addEventListener('click', e => {
+        if (!root.classList.contains('anim-sections')) return
+        e.preventDefault()   // открываем и закрываем сами
+
+        const opening = !det.open || det.classList.contains('closing')
+        const from = det.offsetHeight
+        animation?.cancel()
+
+        det.open = false
+        const closed = det.offsetHeight
+        det.open = true
+        const opened = det.offsetHeight
+        det.classList.toggle('closing', !opening)
+
+        animation = det.animate(
+            {height: [from + 'px', (opening ? opened : closed) + 'px'], boxSizing: ['border-box', 'border-box'], overflow: ['hidden', 'hidden']},
+            {duration: 300, easing: 'ease-in-out'}
+        )
+        animation.onfinish = () => {
+            det.open = opening
+            det.classList.remove('closing')
+        }
+    })
+}
+
 function buildModal() {
     const dialog = document.createElement('dialog')
     dialog.className = 'st-dialog'
@@ -809,6 +854,7 @@ function buildModal() {
             })
             det.appendChild(btn)
         }
+        animateSection(det)
         body.appendChild(det)
     })
 
@@ -844,6 +890,7 @@ function restoreTheme() {
 function init() {
     injectStyle()
     restoreTheme()
+    document.querySelectorAll('main details').forEach(animateSection)   // блок на странице поиска
 
     const dialog = buildModal()
     refresh()
@@ -863,8 +910,7 @@ function init() {
         if (!btn) return
 
         e.preventDefault()
-        const reduced = root.classList.contains('no-anim') || matchMedia('(prefers-reduced-motion: reduce)').matches
-
+        const reduced = root.classList.contains('no-anim-gear') || matchMedia('(prefers-reduced-motion: reduce)').matches
         if (!reduced) {
             btn.querySelector('svg')?.animate(
                 {transform: ['rotate(0deg)', 'rotate(180deg)']},

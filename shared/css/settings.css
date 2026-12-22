@@ -343,3 +343,7 @@
 .anim-arrow .st-sec > summary::after {
     transition: transform 0.4s ease-in-out;
 }
+
+.st-sec.closing > summary::after {
+    transform: rotate(-45deg);
+}
