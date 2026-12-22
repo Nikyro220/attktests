@@ -221,7 +221,7 @@ fetch('../src/json/'+id+'.json')
     .then(r => r.json())
     .then(data => {
         data.forEach((q, idx) => {
-            if (q.id === undefined || q.id === null) q.id = idx
+            if (q.id === undefined || q.id === null) q.id = idx+1
             q._correct = getCorrect(q)
             q._wrong = q.answers.filter(a => a !== q._correct)
         })
