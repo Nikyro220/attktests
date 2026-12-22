@@ -88,6 +88,41 @@ function renderAnswers(q) {
     })
 }
 
+const animOn = key => document.documentElement.classList.contains('anim-' + key)
+
+function animateQuestion() {
+    if (animOn('question')) {
+        $('question').animate([{clipPath: 'inset(0 100% 0 0)'}, {clipPath: 'inset(0 0 0 0)'}], {duration: 500, easing: 'ease-out'})
+    }
+    if (animOn('flip')) {
+        document.querySelectorAll('#answers label').forEach((label, i) => label.animate(
+            [{transform: 'perspective(600px) rotateX(-90deg)', opacity: 0}, {transform: 'perspective(600px) rotateX(0)', opacity: 1}],
+            {duration: 350, delay: i * 70, fill: 'backwards'}
+        ))
+    }
+}
+
+function throwConfetti() {
+    const label = document.querySelector('#answers label.correct-bg')
+    if (!animOn('confetti') || !label) return
+    const box = label.getBoundingClientRect()
+    for (let i = 0; i < 40; i++) {
+        const bit = document.createElement('span')
+        bit.className = 'confetti'
+        bit.style.left = box.left + box.width / 2 + 'px'
+        bit.style.top = box.top + box.height / 2 + 'px'
+        bit.style.background = `hsl(${Math.random() * 360} 90% 60%)`
+        document.body.appendChild(bit)
+        const x = (Math.random() - 0.5) * box.width
+        const y = -40 - Math.random() * 120
+        bit.animate([
+            {translate: '0 0', rotate: '0deg', opacity: 1},
+            {translate: `${x}px ${y}px`, opacity: 1, offset: 0.4},
+            {translate: `${x * 1.3}px ${y + 220}px`, rotate: `${Math.random() * 720}deg`, opacity: 0}
+        ], {duration: 900 + Math.random() * 400, easing: 'ease-out'}).onfinish = () => bit.remove()
+    }
+}
+
 function setState(label, state) {
     label.classList.remove('element-bg', 'regular-border', 'clickable')
     label.classList.add(`${state}-bg`, `${state}-border`, `${state}-color`)
@@ -135,6 +170,7 @@ function loadNextFromPool(skipSave) {
     $('theme').textContent = q.type || ''
     $('question').textContent = q.question
     renderAnswers(q)
+    animateQuestion()
 
     updateSeedBadge()
     if (!skipSave) saveState()
@@ -163,6 +199,7 @@ function pickAnswer(chosen) {
     totalAnswered++
     if (isCorrectChoice) {
         correctCount++
+        throwConfetti()
     } else {
         if (!wrongQuestions.find(q => q.id === currentQuestion.id)) wrongQuestions.push(currentQuestion)
         updateWrongBtn()

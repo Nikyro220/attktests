@@ -404,14 +404,22 @@ const ANIMATIONS = [
     {key: 'arrow', label: 'Поворот стрелки в цветах'},
     {key: 'timer', label: 'Полоска до следующего вопроса'},
     {key: 'progress', label: 'Плавный прогресс теста'},
-    {key: 'rgb', label: 'RGB рамка кнопок', off: true},
-    {key: 'glow', label: 'Свечение карточки', off: true},
-    {key: 'titles', label: 'Радужные заголовки', off: true},
+    {key: 'rgb', label: 'ЛГБТ рамка кнопок', off: true},
+    {key: 'glow', label: 'ЛГБТ Свечение карточки', off: true},
+    {key: 'titles', label: 'ЛГБТ заголовки', off: true},
+    {key: 'rainbow', label: 'ЛГБТ кнопки', off: true},
     {key: 'bg', label: 'Переливающийся фон', off: true},
     {key: 'appear', label: 'Появление страницы', off: true},
-    {key: 'answers', label: 'Анимации ответов', off: true},
-    {key: 'lift', label: 'Кнопки приподнимаются', off: true},
-    {key: 'bars', label: 'RGB полоски прогресса', off: true}
+    {key: 'answers', label: 'Анимации ответов', off: false},
+    {key: 'lift', label: 'Кнопки приподнимаются', off: false},
+    {key: 'bars', label: 'ЛГБТ полоски прогресса', off: true},
+    {key: 'question', label: 'Проявление вопроса', off: true},
+    {key: 'flip', label: 'Переворот ответов', off: false},
+    {key: 'confetti', label: 'Конфетти за правильный ответ', off: true},
+    {key: 'ripple', label: 'Волна от нажатия', off: true},
+    {key: 'dialog', label: 'Выезд окна настроек', off: false},
+    {key: 'pulse', label: 'Пульс таймера в последнюю минуту', off: false},
+    {key: 'snow', label: 'Снегопад', off: false}
 ]
 
 const animDefault = key => !ANIMATIONS.find(a => a.key === key).off
@@ -433,6 +441,21 @@ const resetAnimations = () => ANIMATIONS.forEach(a => setAnim(a.key, animDefault
 if (Storage.get('noAnim') === 'true') ANIMATIONS.forEach(a => setAnim(a.key, false))
 Storage.remove('noAnim')
 ANIMATIONS.forEach(a => setAnim(a.key, animEnabled(a.key)))
+
+document.addEventListener('pointerdown', e => {
+    if (!root.classList.contains('anim-ripple')) return
+    const target = e.target.closest('button, label.clickable, .row.clickable')
+    if (!target) return
+    const dot = document.createElement('span')
+    dot.className = 'ripple'
+    dot.style.left = e.clientX + 'px'
+    dot.style.top = e.clientY + 'px'
+    ;(target.closest('dialog') || document.body).appendChild(dot)
+    dot.animate([{scale: 0, opacity: 0.5}, {scale: 12, opacity: 0}], {duration: 500, easing: 'ease-out'})
+        .onfinish = () => dot.remove()
+})
+
+document.head.appendChild(Object.assign(document.createElement('script'), {src: '/shared/js/snow.js'}))
 
 const animationSettings = [
     new CheckboxSetting({
