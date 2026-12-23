@@ -1,3 +1,5 @@
+import { SNOW_GROUPS, SNOW_DEFAULTS, snowCfg, setSnow } from '/shared/js/snow-config.js'
+
 const STORAGE_KEYS = {
     SETTINGS: 'settings_v2',
     THEME_CSS: 'themeCss_v2',
@@ -511,8 +513,56 @@ const CONFIG = [
 	])
 ]
 
+function snowSetting([key, label, defaultValue, min, max, step, unit]) {
+	const opts = {
+		key: 'snow.' + key,
+		label,
+		defaultValue,
+		get: () => snowCfg[key],
+		set: v => setSnow(key, typeof defaultValue === 'number' ? +v : v),
+		reset: () => setSnow(key, SNOW_DEFAULTS[key])
+	}
+	if (key === 'color') {
+		return new ColorSetting({
+			...opts,
+			changed: () => snowCfg.color !== SNOW_DEFAULTS.color,
+			rgba: () => snowCfg.color,
+			applyRgba: c => setSnow(key, c)
+		})
+	}
+	if (typeof defaultValue === 'boolean') return new CheckboxSetting(opts)
+	if (typeof defaultValue === 'number') return new RangeSetting({...opts, min, max, step, unit})
+}
+
+const snowGroups = SNOW_GROUPS.map(([title, fields]) => new Group(title, fields.map(snowSetting)))
+const snowSettings = snowGroups.flatMap(g => g.settings)
+let snowSection = null
+
+function buildSnowSection() {
+	const det = document.createElement('details')
+	det.className = 'st-sec'
+	det.innerHTML = '<summary>Настройки снега</summary>'
+	snowGroups.forEach(group => {
+		const title = document.createElement('p')
+		title.className = 'muted-color'
+		title.textContent = group.title
+		det.append(title, ...group.settings.map(buildField))
+	})
+	const btn = document.createElement('button')
+	btn.type = 'button'
+	btn.className = 'st-small secondary'
+	btn.textContent = 'Сбросить настройки снега'
+	btn.addEventListener('click', () => {
+		snowSettings.forEach(s => s.clear())
+		refresh()
+	})
+	det.appendChild(btn)
+	animateSection(det)
+	return det
+}
+
 function allSettings() {
-	return CONFIG.flatMap(g => g.settings)
+	return [...CONFIG.flatMap(g => g.settings), ...snowSettings]
 }
 
 function injectStyle() {
@@ -687,7 +737,7 @@ function buildColorField(setting) {
 }
 
 function buildField(setting) {
-	if (setting.type === 'color') return buildColorField(setting)
+	if (setting instanceof ColorSetting) return buildColorField(setting)
 
 	const row = document.createElement('div')
 	row.className = 'st-row'
@@ -749,12 +799,14 @@ function buildField(setting) {
 }
 
 function refresh() {
+	if (snowSection) snowSection.style.display = animEnabled('snow') ? '' : 'none'
+
 	controls.forEach(c => {
 		const {setting, input, output, resetBtn, sync} = c
 		const value = setting.read()
 
 		if (setting.type === 'checkbox') input.checked = !!value
-		else if (setting.type !== 'color') input.value = value
+		else if (!(setting instanceof ColorSetting)) input.value = value
 
 		if (output) {
 			if (setting.type === 'range') output.textContent = value + setting.unit
@@ -828,7 +880,10 @@ function buildModal() {
 		det.className = 'st-sec'
 		det.open = group.open
 		det.innerHTML = `<summary>${group.title}</summary>`
-		group.settings.forEach(s => det.appendChild(buildField(s)))
+		group.settings.forEach(s => {
+			det.appendChild(buildField(s))
+			if (s.key === STORAGE_KEYS.ANIM_PREFIX + 'snow') det.appendChild(snowSection = buildSnowSection())
+		})
 		if (group.reset) {
 			const btn = document.createElement('button')
 			btn.type = 'button'
