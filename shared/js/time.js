@@ -1,6 +1,11 @@
+import { LOCALE, UI, MS } from '/shared/js/shared.js'
+import { formatDHMS } from '/shared/js/utils.js'
+
 const tip = document.createElement('div')
 tip.style.cssText = `
     position:fixed;
+    left:0;
+    top:0;
     display:none;
     background:var(--modal-color);
     color:var(--text-color);
@@ -13,48 +18,48 @@ tip.style.cssText = `
 document.body.append(tip)
 
 let current = null
+let timer = null
 
 function getText(el, target) {
-    const diff = target-new Date()
+    const diff = target - Date.now()
 
     if (diff <= 0) {
+        const date = target.toLocaleString(LOCALE)
         const past = el.dataset.labelPast
-        return past ? `${past} ${target.toLocaleString('ru-RU')}` : target.toLocaleString('ru-RU')
+        return past ? `${past} ${date}` : date
     }
 
-    const label = el.dataset.label || 'Осталось:'
-    const d = Math.floor(diff/86400000)
-    const h = Math.floor(diff%86400000/3600000)
-    const m = Math.floor(diff%3600000/60000)
-    const s = Math.floor(diff%60000/1000)
-    return `${label} ${d}д ${h}ч ${m}м ${s}с`
+    return `${el.dataset.label || UI.LABEL_LEFT} ${formatDHMS(diff)}`
+}
+
+function refresh() {
+    if (current) tip.textContent = getText(current.el, current.target)
 }
 
 function showTip(el, target) {
     current = { el, target }
     tip.style.display = 'block'
-    tip.textContent = getText(el, target)
+    refresh()
+    // Таймер работает только пока открыта подсказка
+    timer ??= setInterval(refresh, MS.SECOND)
 }
 
 function moveTip(e) {
-    tip.style.left = e.clientX+12+'px'
-    tip.style.top = e.clientY+16+'px'
+    tip.style.transform = `translate(${e.clientX + 12}px, ${e.clientY + 16}px)`
 }
 
 function hideTip() {
     current = null
     tip.style.display = 'none'
+    clearInterval(timer)
+    timer = null
 }
 
-document.querySelectorAll('time[datetime]').forEach(el => {
+for (const el of document.querySelectorAll('time[datetime]')) {
     const target = new Date(el.getAttribute('datetime'))
-    if (isNaN(target)) return
+    if (isNaN(target)) continue
 
-    el.onmouseenter = () => showTip(el, target)
-    el.onmousemove = moveTip
-    el.onmouseleave = hideTip
-})
-
-setInterval(() => {
-    if (current) tip.textContent = getText(current.el, current.target)
-}, 1000)
+    el.addEventListener('mouseenter', () => showTip(el, target))
+    el.addEventListener('mousemove', moveTip)
+    el.addEventListener('mouseleave', hideTip)
+}

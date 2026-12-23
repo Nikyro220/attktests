@@ -1,156 +1,133 @@
-const params = new URLSearchParams(window.location.search)
-const id = params.get('id')
-const storageKey = 'subjects_' + id
+import { QuestionModule } from '/shared/js/questions.js'
+import { STORAGE, PATHS, INFINITE_COUNT, INFINITY_SYMBOL } from '/shared/js/shared.js'
+import { byId, escapeHtml, readJSON, writeJSON } from '/shared/js/utils.js'
 
-const subjects = document.getElementById('subjects')
-const countSelect = document.getElementById('countSelect')
-const customInput = document.getElementById('customCount')
-const timeSelect = document.getElementById('timeSelect')
-const customTimeInput = document.getElementById('customTime')
-const form = document.getElementById('testForm')
-const quitBtn = document.getElementById('quitBtn')
+const ALL = 'all'
+const id = new URLSearchParams(location.search).get('id')
+const storageKey = STORAGE.SUBJECTS_PREFIX + id
 
-function getSaved() {
-    return JSON.parse(localStorage.getItem(storageKey) || 'null')
-}
+const subjects = byId('subjects')
+const countSelect = byId('countSelect')
+const customCount = byId('customCount')
+const timeSelect = byId('timeSelect')
+const customTime = byId('customTime')
+const form = byId('testForm')
+
+const typeBoxes = () => [...document.querySelectorAll('input[name="types"]')]
+const allBox = () => document.querySelector(`input[name="types"][value="${ALL}"]`)
+const checkedTypes = () => typeBoxes().filter(cb => cb.checked).map(cb => cb.value)
 
 function saveState() {
-    const checked = [...document.querySelectorAll('input[name="types"]:checked')].map(cb => cb.value)
-    localStorage.setItem(storageKey, JSON.stringify({
-        checked,
+    writeJSON(storageKey, {
+        checked: checkedTypes(),
         countVal: countSelect.value,
-        customVal: customInput.value,
+        customVal: customCount.value,
         timeVal: timeSelect.value,
-        customTimeVal: customTimeInput.value
-    }))
+        customTimeVal: customTime.value
+    })
 }
 
-function toggleRow(row, event) {
-    if (event.target.type === 'checkbox') return
-    const cb = row.querySelector('input[type="checkbox"]')
-    cb.checked = !cb.checked
-    cb.dispatchEvent(new Event('change', { bubbles: true }))
+function bindCustom(select, custom) {
+    const sync = focus => {
+        custom.hidden = select.value !== 'custom'
+        if (focus && !custom.hidden) custom.focus()
+    }
+    select.addEventListener('change', () => {
+        sync(true)
+        saveState()
+    })
+    custom.addEventListener('input', saveState)
+    return sync
 }
+
+const syncCount = bindCustom(countSelect, customCount)
+const syncTime = bindCustom(timeSelect, customTime)
 
 function restoreSelects() {
-    const saved = getSaved()
+    const saved = readJSON(storageKey)
     if (!saved) return
 
     if (saved.countVal) {
         countSelect.value = saved.countVal
-        if (saved.countVal === 'custom') {
-            customInput.hidden = false
-            customInput.value = saved.customVal
-        }
+        customCount.value = saved.customVal ?? customCount.value
     }
-
     if (saved.timeVal) {
         timeSelect.value = saved.timeVal
-        if (saved.timeVal === 'custom') {
-            customTimeInput.hidden = false
-            customTimeInput.value = saved.customTimeVal
-        }
+        customTime.value = saved.customTimeVal ?? customTime.value
     }
+    syncCount(false)
+    syncTime(false)
 }
 
-function renderSubjects(json) {
-    const unique = {}
-    json.forEach(e => {
-        unique[e.type] = unique[e.type] || { type: e.type, count: 0 }
-        unique[e.type].count++
-    })
-
-    subjects.insertAdjacentHTML('beforeend', Object.values(unique).map(el => `
+function renderSubjects(group) {
+    subjects.insertAdjacentHTML('beforeend', group.types().map(({ type, count }) => `
         <div class="row clickable element-bg regular-border">
-            <input type="checkbox" name="types" value="${el.type}">
-            <span>${el.type} (${el.count} вопросов)</span>
+            <input type="checkbox" name="types" value="${escapeHtml(type)}">
+            <span>${escapeHtml(type)} (${count} вопросов)</span>
         </div>`).join(''))
 }
 
 function initCheckboxes() {
-    const allCheckbox = document.querySelector('input[name="types"][value="all"]')
-    const others = [...document.querySelectorAll('input[name="types"]:not([value="all"])')]
+    const allCb = allBox()
+    const others = typeBoxes().filter(cb => cb.value !== ALL)
 
-    const saved = getSaved()
-    if (saved && saved.checked) {
-        const savedSet = new Set(saved.checked)
-        others.forEach(cb => cb.checked = savedSet.has(cb.value))
-        allCheckbox.checked = others.every(cb => cb.checked)
+    const saved = readJSON(storageKey)
+    if (saved?.checked) {
+        const set = new Set(saved.checked)
+        others.forEach(cb => { cb.checked = set.has(cb.value) })
     } else {
-        allCheckbox.checked = true
-        others.forEach(cb => cb.checked = true)
+        others.forEach(cb => { cb.checked = true })
     }
+    allCb.checked = others.every(cb => cb.checked)
 
-    allCheckbox.addEventListener('change', () => {
-        others.forEach(cb => cb.checked = allCheckbox.checked)
+    allCb.addEventListener('change', () => {
+        others.forEach(cb => { cb.checked = allCb.checked })
         saveState()
     })
 
-    others.forEach(cb => {
-        cb.addEventListener('change', () => {
-            allCheckbox.checked = others.every(ch => ch.checked)
-            saveState()
-        })
-    })
+    others.forEach(cb => cb.addEventListener('change', () => {
+        allCb.checked = others.every(c => c.checked)
+        saveState()
+    }))
 }
 
+// Клик по всей строке переключает чекбокс
 subjects.addEventListener('click', e => {
     const row = e.target.closest('.row')
-    if (row && subjects.contains(row)) toggleRow(row, e)
+    if (!row || !subjects.contains(row) || e.target.type === 'checkbox') return
+
+    const cb = row.querySelector('input[type="checkbox"]')
+    cb.checked = !cb.checked
+    cb.dispatchEvent(new Event('change', { bubbles: true }))
 })
 
-countSelect.addEventListener('change', () => {
-    const isCustom = countSelect.value === 'custom'
-    customInput.hidden = !isCustom
-    if (isCustom) customInput.focus()
-    saveState()
-})
-
-timeSelect.addEventListener('change', () => {
-    const isCustom = timeSelect.value === 'custom'
-    customTimeInput.hidden = !isCustom
-    if (isCustom) customTimeInput.focus()
-    saveState()
-})
-
-customInput.addEventListener('input', saveState)
-customTimeInput.addEventListener('input', saveState)
-
-quitBtn.addEventListener('click', () => {
-    location.href = '/'
-})
+const resolveValue = (select, custom) => select.value === 'custom' ? custom.value : select.value
 
 form.addEventListener('submit', e => {
     e.preventDefault()
     saveState()
 
-    const allCheckbox = document.querySelector('input[name="types"][value="all"]')
-    const themes = allCheckbox.checked
-        ? ['all']
-        : [...document.querySelectorAll('input[name="types"]:checked')]
-            .map(cb => cb.value)
-            .filter(v => v !== 'all')
+    const themes = allBox().checked ? [ALL] : checkedTypes().filter(v => v !== ALL)
 
-    const count = countSelect.value === 'custom'
-        ? customInput.value
-        : (countSelect.value === '\u221e' ? '999999' : countSelect.value)
-
-    const time = timeSelect.value === 'custom'
-        ? customTimeInput.value
-        : timeSelect.value
+    const rawCount = resolveValue(countSelect, customCount)
+    const count = rawCount === INFINITY_SYMBOL ? String(INFINITE_COUNT) : rawCount
+    const time = resolveValue(timeSelect, customTime)
 
     const query = new URLSearchParams({ id, count, time })
-    themes.forEach(theme => query.append('themes', theme)) 
+    themes.forEach(t => query.append('themes', t))
 
     location.href = '/test/?' + query
 })
 
+byId('quitBtn').addEventListener('click', () => {
+    location.href = '/'
+})
+
 restoreSelects()
 
-fetch('/src/json/' + id + '.json')
-    .then(r => r.json())
-    .then(json => {
-        renderSubjects(json)
+new QuestionModule(id, { basePath: PATHS.JSON_ROOT }).load()
+    .then(group => {
+        renderSubjects(group)
         initCheckboxes()
     })
     .catch(err => console.error('Ошибка:', err))

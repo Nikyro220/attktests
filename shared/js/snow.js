@@ -1,42 +1,68 @@
-
-// Снег на карточках и кнопках. Работает, пока включена анимация «Снегопад».
+import { SNOW, STORAGE } from '/shared/js/shared.js'
+import { readJSON, writeJSON } from '/shared/js/utils.js'
 
 const root = document.documentElement
-const STEP = 4
-const SNOW_DENSITY = 80
-const SNOW_AMOUNT = 0.4
-const STORAGE_KEY = 'snow-piles'
+const piles = new Map() // el -> { h: number[], max: number, }
+const savedRaw = readJSON(STORAGE.SNOW, [])
+const savedPiles = new Map(Array.isArray(savedRaw) ? savedRaw : [])
 
-const piles = new Map()
 let falling = []
-let canvas, ctx, frame
+let canvas = null
+let ctx = null
+let frame = 0
+let lastSave = 0
 
-const max = el => el.matches('.card') ? 14 : 7
+const maxFor = el => (el.matches('.card') ? SNOW.MAX_CARD : SNOW.MAX_OTHER)
 
 function saveSnow() {
-    const data = [...piles].map(([el, h]) => [
+    writeJSON(STORAGE.SNOW, [...piles].map(([el, p]) => [
         el.dataset.snowId,
-        h
-    ])
-
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+        p.h.map(v => Math.round(v * 100) / 100)
+    ]))
+    lastSave = performance.now()
 }
-
-function loadSnow() {
-    try {
-        return new Map(JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'))
-    } catch {
-        return new Map()
-    }
-}
-
-const savedPiles = loadSnow()
 
 function resize() {
     const k = devicePixelRatio || 1
     canvas.width = innerWidth * k
     canvas.height = innerHeight * k
     ctx.setTransform(k, 0, 0, k, 0, 0)
+}
+
+function getPile(el, width) {
+    const n = Math.ceil(width / SNOW.STEP)
+    let pile = piles.get(el)
+
+    if (!pile) {
+        const saved = savedPiles.get(el.dataset.snowId) || []
+        pile = { h: Array.from({ length: n }, (_, i) => saved[i] || 0), max: maxFor(el) }
+        piles.set(el, pile)
+    } else if (pile.h.length !== n) {
+        pile.h = Array.from({ length: n }, (_, i) => pile.h[i] || 0)
+    }
+    return pile
+}
+
+function accumulate({ h, max }) {
+    const n = h.length
+    for (let j = 0; j < n / SNOW.DENSITY; j++) {
+        const i = Math.random() * n | 0
+        const edge = Math.min(1, (Math.min(i, n - 1 - i) + 1) / 4)
+        if (Math.random() < 0.5) {
+            h[i] = Math.min(max * edge, h[i] + SNOW.AMOUNT)
+        }
+    }
+}
+
+function drawPile({ h }, r) {
+    ctx.beginPath()
+    ctx.moveTo(r.left, r.top + 1)
+    for (let i = 0; i < h.length; i++) {
+        const smooth = ((h[i - 1] || 0) + h[i] * 2 + (h[i + 1] || 0)) / 4
+        ctx.lineTo(r.left + Math.min(r.width, i * SNOW.STEP + SNOW.STEP / 2), r.top + 1 - smooth)
+    }
+    ctx.lineTo(r.right, r.top + 1)
+    ctx.fill()
 }
 
 function draw() {
@@ -47,64 +73,30 @@ function draw() {
         if (!el.isConnected) piles.delete(el)
     }
 
-    document.querySelectorAll('.card, button').forEach(el => {
-        if (el.closest('dialog')) return
-
-        if (!el.dataset.snowId) {
-            el.dataset.snowId = crypto.randomUUID()
-        }
+    for (const el of document.querySelectorAll('.card, button')) {
+        if (el.closest('dialog')) continue
+        if (!el.dataset.snowId) el.dataset.snowId = crypto.randomUUID()
 
         const r = el.getBoundingClientRect()
-        if (!r.width) return
+        if (!r.width) continue
 
-        const n = Math.ceil(r.width / STEP)
-        let h = piles.get(el)
-
-        if (!h) {
-            const saved = savedPiles.get(el.dataset.snowId)
-            h = saved ? [...saved] : []
-            h.length = n
-
-            for (let i = 0; i < n; i++) h[i] ??= 0
-
-            piles.set(el, h)
-        }
-
-        // Подсыпаем снег
-        for (let j = 0; j < n / SNOW_DENSITY; j++) {
-            const i = Math.random() * n | 0
-            const edge = Math.min(1, (Math.min(i, n - 1 - i) + 1) / 4)
-
-            if (Math.random() < 0.5) {
-                h[i] = Math.min(max(el) * edge, h[i] + SNOW_AMOUNT)
-            }
-        }
-
-        ctx.beginPath()
-        ctx.moveTo(r.left, r.top + 1)
-
-        h.forEach((v, i) => {
-            const smooth = ((h[i - 1] || 0) + v * 2 + (h[i + 1] || 0)) / 4
-            ctx.lineTo(r.left + Math.min(r.width, i * STEP + STEP / 2), r.top + 1 - smooth)
-        })
-
-        ctx.lineTo(r.right, r.top + 1)
-        ctx.fill()
-    })
+        const pile = getPile(el, r.width)
+        accumulate(pile)
+        drawPile(pile, r)
+    }
 
     falling = falling.filter(f => f.y < innerHeight)
-
+    ctx.beginPath()
     for (const f of falling) {
         f.vy += 0.25
         f.x += f.vx
         f.y += f.vy
-
-        ctx.beginPath()
+        ctx.moveTo(f.x + f.r, f.y)
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2)
-        ctx.fill()
     }
+    ctx.fill()
 
-    if (frame % 120 === 0) saveSnow()
+    if (performance.now() - lastSave > SNOW.SAVE_INTERVAL) saveSnow()
 
     frame = requestAnimationFrame(draw)
 }
@@ -112,11 +104,8 @@ function draw() {
 function shake(x, y) {
     if (!canvas) return
 
-    let changed = false
-
-    for (const [el, h] of piles) {
+    for (const [el, pile] of piles) {
         const r = el.getBoundingClientRect()
-
         if (
             x < r.left - 20 ||
             x > r.right + 20 ||
@@ -124,15 +113,14 @@ function shake(x, y) {
             y > r.top + Math.min(r.height, 50)
         ) continue
 
-        h.forEach((v, i) => {
-            const px = r.left + i * STEP
-
-            if (v < 0.5 || Math.abs(px - x) > 30) return
+        const { h } = pile
+        for (let i = 0; i < h.length; i++) {
+            const v = h[i]
+            const px = r.left + i * SNOW.STEP
+            if (v < 0.5 || Math.abs(px - x) > 30) continue
 
             h[i] = 0
-            changed = true
-
-            if (falling.length < 300) {
+            if (falling.length < SNOW.MAX_PARTICLES) {
                 falling.push({
                     x: px,
                     y: r.top - v / 2,
@@ -141,10 +129,8 @@ function shake(x, y) {
                     r: 1 + v / 5
                 })
             }
-        })
+        }
     }
-
-    if (changed) saveSnow()
 }
 
 function toggle() {
@@ -153,10 +139,8 @@ function toggle() {
     if (on && !canvas) {
         canvas = document.createElement('canvas')
         canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:99'
-
-        document.body.appendChild(canvas)
+        document.body.append(canvas)
         ctx = canvas.getContext('2d')
-
         resize()
         draw()
     } else if (!on && canvas) {
@@ -164,28 +148,25 @@ function toggle() {
         cancelAnimationFrame(frame)
         canvas.remove()
         canvas = null
+        ctx = null
         piles.clear()
         falling = []
     }
 }
 
 addEventListener('resize', () => canvas && resize())
+addEventListener('pagehide', () => canvas && saveSnow())
 
 addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse') shake(e.clientX, e.clientY)
 })
 
-// Touch-события не обрываются, когда палец начинает скроллить страницу
 const touch = e => {
-    [...e.touches].forEach(t => shake(t.clientX, t.clientY))
+    for (const t of e.touches) shake(t.clientX, t.clientY)
 }
-
 addEventListener('touchstart', touch, { passive: true })
 addEventListener('touchmove', touch, { passive: true })
 
-new MutationObserver(toggle).observe(root, {
-    attributes: true,
-    attributeFilter: ['class']
-})
+new MutationObserver(toggle).observe(root, { attributes: true, attributeFilter: ['class'] })
 
 toggle()
