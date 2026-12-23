@@ -507,7 +507,7 @@ const CONFIG = [
 	new Group('Анимации', animationSettings, {reset: resetAnimations}),
 
 	new Group('Прочее', [
-		themeRange('delay', 'Пауза перед следующим вопросом', '--answer-delay', 1, 10, 0.5, 's', 3),
+		themeRange('delay', 'Пауза перед следующим вопросом', '--answer-delay', 0.5, 10, 0.5, 's', 3),
 	])
 ]
 
