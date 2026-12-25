@@ -1,4 +1,5 @@
 import { QuestionModule } from '/shared/js/questions.js'
+import { recordAnswer } from '/shared/js/stats.js'
 import {
     STORAGE, PATHS, INFINITE_COUNT, INFINITY_SYMBOL, DEFAULT_TEST_COUNT,
     DEFAULT_EXAM_MINUTES, DEFAULT_ANSWER_DELAY_S, MS, UI, SNOW
@@ -15,6 +16,7 @@ const root = document.documentElement
 const params = new URLSearchParams(location.search)
 const id = params.get('id')
 const themes = params.getAll('themes')
+const ids = params.getAll('ids')
 const curParam = params.get('cur') || ''
 const isSingle = curParam !== ''
 const defaultCount = parseInt(params.get('count')) || DEFAULT_TEST_COUNT
@@ -268,6 +270,7 @@ function pickAnswer(chosen) {
     })
 
     totalAnswered++
+    recordAnswer(id, q, q.isCorrect(chosen))
     if (q.isCorrect(chosen)) {
         correctCount++
         throwConfetti()
@@ -459,9 +462,10 @@ byId('quitBtn').addEventListener('click', () => {
 new QuestionModule(id, { basePath: PATHS.JSON_REL }).load()
     .then(loaded => {
         group = loaded
-        const filtered = group.filterByTypes(themes)
-        allQuestions = filtered.questions
-        baseQuestions = filtered.questions
+        const filtered = group.filterByTypes(themes).questions
+        const scoped = ids.length ? filtered.filter(q => ids.includes(String(q.id))) : filtered
+        allQuestions = scoped
+        baseQuestions = scoped
 
         if (isSingle) totalCount = 1
 

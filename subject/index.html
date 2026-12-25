@@ -63,6 +63,7 @@
                 <button type="submit">Начать тест</button>
             </form>
 
+            <a href="/stats/"><button type="button" data-i18n="common.statistics">Статистика</button></a>
             <button id="quitBtn" type="button" class="secondary">Выйти</button>
         </div>
     </main>
@@ -70,5 +71,6 @@
     <script type="module" src="/shared/js/version.js"></script>
     <script type="module" src="/shared/js/settings.js"></script>
     <script type="module" src="./script.js"></script>
+    <script type="module">import { applyLocale } from '/shared/js/locales.js'; applyLocale()</script>
 </body>
 </html>

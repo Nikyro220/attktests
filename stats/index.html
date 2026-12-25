@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/shared/css/colors.css">
+    <link rel="stylesheet" href="/shared/css/fonts.css">
+    <link rel="stylesheet" href="/shared/css/classes.css">
+    <link rel="stylesheet" href="/shared/css/shared.css">
+    <link rel="stylesheet" href="./style.css">
+    <title data-i18n="common.statsHeader">Статистика</title>
+</head>
+<body class="regular-bg regular-color">
+    <header class="row h-align-center-inner">
+        <seed id="seedBadge" class="badge-color" data-i18n="common.statsHeader">Статистика</seed>
+        <button type="button" class="header-btn" data-open-settings>Настройки</button>
+        <version id="versionBadge" class="badge-color"></version>
+    </header>
+
+    <main class="grid full-width min-full-height h-align-center-inner main-pad">
+        <div class="card wrap stack gap-lg container-bg shadow stats-card">
+            <section class="stack gap-md">
+                <div class="row between">
+                    <h2 class="accent-color" data-i18n="stats.title">Общая статистика</h2>
+                    <a href="/"><button type="button" class="secondary" data-i18n="common.back">Назад</button></a>
+                </div>
+                <label class="row between element-bg regular-border"><span data-i18n="stats.subject">Предмет:</span>
+                    <select id="subjectSelect"></select>
+                </label>
+                <div id="overall" class="stack gap-sm"></div>
+            </section>
+
+            <section class="stack gap-md">
+                <label class="row between element-bg regular-border"><span data-i18n="stats.rule">Как определяются проблемные вопросы:</span>
+                    <select id="ruleSelect">
+                        <option value="more" data-i18n="stats.ruleMore">Больше ошибок, чем верных</option>
+                        <option value="any" data-i18n="stats.ruleAny">Есть хотя бы одна ошибка</option>
+                        <option value="last" data-i18n="stats.ruleLast">Последний ответ неправильный</option>
+                        <option value="wrongAtLeast" data-i18n="stats.ruleWrongAtLeast">Неправильных не меньше</option>
+                        <option value="accuracyBelow" data-i18n="stats.ruleAccuracyBelow">Точность ниже</option>
+                    </select>
+                </label>
+                <label id="thresholdRow" class="row between element-bg regular-border"><span id="thresholdLabel"></span>
+                    <input type="number" id="thresholdInput" min="0" max="100">
+                </label>
+            </section>
+
+            <section class="stack gap-md">
+                <h2 class="accent-color" data-i18n="stats.topics">По темам</h2>
+                <div id="topics" class="stack gap-sm"></div>
+            </section>
+
+            <section class="stack gap-md">
+                <h2 class="accent-color" data-i18n="stats.questions">По вопросам</h2>
+                <div class="stack gap-md">
+                    <label class="row between element-bg regular-border"><span data-i18n="stats.topic">Тема:</span>
+                        <select id="topicSelect"></select>
+                    </label>
+                    <label class="row between element-bg regular-border"><span data-i18n="stats.sort">Сортировка:</span>
+                        <select id="sortSelect">
+                            <option value="losses" data-i18n="stats.sortLosses">Больше ошибок</option>
+                            <option value="accuracy" data-i18n="stats.sortAccuracy">Низкая точность</option>
+                            <option value="attempts" data-i18n="stats.sortAttempts">Больше ответов</option>
+                            <option value="number" data-i18n="stats.sortNumber">По номеру</option>
+                        </select>
+                    </label>
+                </div>
+                <p id="empty" class="muted-color" data-i18n="stats.empty" hidden>Пока нет ответов. Пройдите тест — статистика начнёт сохраняться.</p>
+                <button id="repeatVisibleBtn" type="button" hidden></button>
+                <div id="questions" class="stack gap-sm"></div>
+            </section>
+
+            <section class="stack gap-md">
+                <button id="resetBtn" type="button" class="secondary" data-i18n="stats.reset">Сбросить статистику</button>
+            </section>
+        </div>
+    </main>
+
+    <script type="module" src="/shared/js/version.js"></script>
+    <script type="module" src="/shared/js/settings.js"></script>
+    <script type="module" src="./script.js"></script>
+</body>
+</html>
