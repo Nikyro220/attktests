@@ -1,7 +1,15 @@
 import json
 import openpyxl
 
-SRC = "src/raw/PM04RO04.xlsx"
+RAW_DIR = "src/raw"
+OUT = "src/json/PM04RO04.json"
+
+FILES = [
+    "132 группа РО 4.1 75 вопросов.xlsx",
+    "132 группа РО 4.2 75 вопросов.xlsx",
+    "132 группа РО 4.3 75 вопросов.xlsx",
+    "132 группа РО 4.4 75 вопросов.xlsx",
+]
 
 TOPICS = [
     (56, "Основы баз данных и транзакции"),
@@ -19,9 +27,21 @@ def topic(n):
     return OVERRIDE.get(n) or next(name for end, name in TOPICS if n <= end)
 
 
-rows = [str(r[0]).strip() for r in openpyxl.load_workbook(SRC).active.iter_rows(values_only=True) if r[0]]
-data = [{"question": rows[i], "answers": rows[i+1:i+6], "type": topic(i//6+1)} for i in range(0, len(rows), 6)]
+def load_rows(path):
+    return [str(r[0]).strip() for r in openpyxl.load_workbook(path).active.iter_rows(values_only=True) if r[0]]
 
-with open("src/json/PM04RO04.json", "w", encoding="utf-8") as f:
+
+rows = []
+for fname in FILES:
+    r = load_rows(f"{RAW_DIR}/{fname}")
+    assert len(r) == 450, f"{fname}: строк {len(r)}, ожидалось 450"
+    rows.extend(r)
+
+data = [
+    {"question": rows[i], "answers": rows[i + 1:i + 6], "type": topic(i // 6 + 1)}
+    for i in range(0, len(rows), 6)
+]
+
+assert len(data) == 300
+with open(OUT, "w", encoding="utf-8") as f:
     json.dump(data, f, ensure_ascii=False, indent=4)
-
