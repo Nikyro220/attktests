@@ -1,6 +1,7 @@
 import { SNOW, STORAGE } from '/shared/js/shared.js'
 import { readJSON, writeJSON } from '/shared/js/utils.js'
 import { snowCfg as cfg } from '/shared/js/snow-config.js'
+import { updateFrost, removeFrost, thaw, drawOutfit } from '/shared/js/snow-extras.js'
 
 const root = document.documentElement
 const piles = new Map() // el -> { h: number[], max: number, }
@@ -38,7 +39,7 @@ function getPile(el, width) {
 
     if (!pile) {
         const saved = savedPiles.get(el.dataset.snowId) || []
-        pile = { h: Array.from({ length: n }, (_, i) => saved[i] || 0), max: maxFor(el) }
+        pile = { h: Array.from({ length: n }, (_, i) => saved[i] || (document.body.hasAttribute('data-sandbox') && el.matches('.snow-solid') ? 12 : 0)), max: maxFor(el) }
         piles.set(el, pile)
     } else if (pile.h.length !== n) {
         pile.h = Array.from({ length: n }, (_, i) => pile.h[i] || 0)
@@ -61,8 +62,8 @@ function accumulate({ h, max }) {
 
 const BALL = {
     MAX_SPEED: 1600,
-    BREAK_SPEED: 1000,  // бросок в другой снежок сильнее - разбивается
-    PLACE_SPEED: 220,   // отпустили медленнее - значит положили
+    get BREAK_SPEED() { return cfg.breakSpeed },
+    get PLACE_SPEED() { return cfg.placeSpeed },
     // остальное меняется в настройках
     get MAX_R() { return cfg.ballMax },
     get MAX_VOL() { return ((cfg.ballMax - 4) / 1.3) ** 2 },
@@ -76,6 +77,7 @@ const BALL = {
 
 let held = null
 let balls = []
+let splats = [] // снег, прилипший к стенам
 let noClickUntil = 0
 
 const ballRadius = vol => Math.min(BALL.MAX_R, 4 + Math.sqrt(Math.max(0, vol)) * 1.3)
@@ -122,26 +124,30 @@ function shatter(ball, s) {
     for (let d = -half; d <= half; d++) {
         const i = mid + d
         if (i < 0 || i >= h.length) continue
-        h[i] = Math.min(24, h[i] + ball.vol / (half * 2 + 1) * (1 - Math.abs(d) / (half + 1)))
+        h[i] += ball.vol * 2 / (half * 2 + 1) * (1 - Math.abs(d) / (half + 1))
     }
 }
 
-const newBall = (x, y) => ({ x, y, vx: 0, vy: 0, vol: 0, angle: 0, ground: null, on: null })
+const newBall = (x, y) => ({ x, y, vx: 0, vy: 0, vol: 0, angle: 0, ground: null, on: null,
+    type: randomType(), bounces: cfg.bounces, shape: Array.from({ length: 11 }, () => 0.75 + Math.random() * 0.4) })
 
 // кнопки твёрдые: снежок остаётся с той стороны, с которой подошёл
 function solid(ball, px, py, list) {
+    let wall = null
+    const k = ball.type === 'dense' ? 0.8 : 0.3
     const rad = ballRadius(ball.vol)
     for (const { el, r } of list) {
-        if (!el.matches('button')) continue
+        if (!el.matches('button, .snow-solid')) continue
         const left = r.left - rad, right = r.right + rad
         const top = r.top - rad, bottom = r.bottom + rad
         if (ball.x <= left || ball.x >= right || ball.y <= top || ball.y >= bottom) continue
 
         if (py <= r.top + 4) { ball.y = top; ball.vy = Math.min(0, ball.vy) }
-        else if (px <= left) { ball.x = left; ball.vx = Math.min(0, -ball.vx * 0.4) }
-        else if (px >= right) { ball.x = right; ball.vx = Math.max(0, -ball.vx * 0.4) }
+        else if (px <= left) { ball.x = left; ball.vx = Math.min(0, -ball.vx * k); wall = { el, r } }
+        else if (px >= right) { ball.x = right; ball.vx = Math.max(0, -ball.vx * k); wall = { el, r } }
         else if (py >= bottom) { ball.y = bottom; ball.vy = Math.max(0, ball.vy) }
     }
+    return wall
 }
 
 // стоит ли шар (прямо или через другие) на base
@@ -156,11 +162,11 @@ function touchOthers(ball, vx) {
         if (other === ball || standsOn(other, ball)) continue
         const min = (ballRadius(ball.vol) + ballRadius(other.vol)) * 0.92
         const dx = other.x - ball.x, dy = other.y - ball.y
-        if (Math.hypot(dx, dy) >= min) continue
+        if (Math.hypot(dx, dy) >= min || ball.type === 'sticky' || other.type === 'sticky') continue
 
         if (Math.abs(dx) < min * 0.55) {
             if (dy < 0 && !balls.some(c => c.on === ball)) {
-                Object.assign(other, { on: ball, offset: dx * 0.4, ground: null, vx: 0, vy: 0 })
+                Object.assign(other, { on: ball, offset: dx * 0.4, offsetY: null, ground: null, vx: 0, vy: 0 })
                 delete other.peak
             } else if (dy >= 0) {
                 ball.y = other.y - Math.sqrt(min * min - dx * dx)
@@ -173,6 +179,162 @@ function touchOthers(ball, vx) {
     }
 }
 
+// пятно снега на поверхности; (nx, ny) - нормаль от поверхности наружу
+function smear(wall, x, y, nx, ny, rad, count) {
+    const blobs = Array.from({ length: count }, (_, i) => {
+        const size = rad * (i < count / 3 ? 0.45 : 0.12 + Math.random() * 0.22)
+        const along = (Math.random() - 0.5) * rad * (i < count / 3 ? 1.2 : 3)
+        const out = Math.random() * size * 0.4
+        return { dx: -ny * along + nx * out, dy: nx * along + ny * out, size }
+    })
+    splats.push({ el: wall?.el, rect: wall?.r, x, y, blobs, turn: Math.atan2(ny, nx), life: cfg.splatLife })
+    if (splats.length > 30) splats.shift()
+}
+
+// чего касается шар: ближайшая точка твёрдого элемента или край экрана
+function contact(ball, list) {
+    const rad = ballRadius(ball.vol)
+    for (const s of list) {
+        if (!s.el.matches('button, .snow-solid')) continue
+        const px = Math.max(s.r.left, Math.min(s.r.right, ball.x))
+        const py = Math.max(s.r.top, Math.min(s.r.bottom, ball.y))
+        const dist = Math.hypot(ball.x - px, ball.y - py)
+        if (dist && dist <= rad + 4) return { wall: s, x: px, y: py, nx: (ball.x - px) / dist, ny: (ball.y - py) / dist }
+    }
+    if (ball.x <= rad + 4) return { x: 0, y: ball.y, nx: 1, ny: 0 }
+    if (ball.x >= innerWidth - rad - 4) return { x: innerWidth, y: ball.y, nx: -1, ny: 0 }
+    return null
+}
+
+// приклеивает шар; flat - какая часть радиуса сплющена
+function stick(ball, c, flat) {
+    const rad = ballRadius(ball.vol)
+    Object.assign(ball, { flat, vx: 0, vy: 0, age: 0, on: null })
+    delete ball.peak
+    ball.x = c.x + c.nx * rad * (1 - flat)
+    ball.y = c.y + c.ny * rad * (1 - flat)
+    if (c.ny < -0.7 && c.wall) {
+        Object.assign(ball, { ground: c.wall.el, groundRect: c.wall.r, stuck: null })
+    } else {
+        Object.assign(ball, { ground: null, stuck: { el: c.wall?.el, rect: c.wall?.r, x: c.x, y: c.y, nx: c.nx, ny: c.ny } })
+    }
+    if (flat > 0.1) smear(c.wall, c.x, c.y, c.nx, c.ny, rad * (0.6 + flat), 9)
+}
+
+// полежавший снежок отрывается не целиком: часть остаётся на поверхности
+function tear(ball, list) {
+    const sag = ball.sag || 0
+    if (sag > 0.15) {
+        const lost = ball.vol * 0.6 * sag
+        const rad = ballRadius(ball.vol)
+        const s = ball.stuck
+        if (s) smear(list.find(l => l.el === s.el), s.x, s.y, s.nx, s.ny, rad, 14)
+        const under = ball.ground && list.find(l => l.el === ball.ground)
+        if (under) {
+            const { pile: { h }, r } = under
+            const mid = column(under.pile, r, ball.x)
+            const half = Math.ceil(rad / SNOW.STEP)
+            for (let d = -half; d <= half; d++) {
+                if (mid + d >= 0 && mid + d < h.length) h[mid + d] += lost * 2 / half * (1 - Math.abs(d) / (half + 1))
+            }
+        }
+        ball.vol = Math.max(9, ball.vol - lost)
+    }
+    Object.assign(ball, { sag: 0, age: 0, flat: 0 })
+}
+
+function splatWall(ball, wall) {
+    const rad = ballRadius(ball.vol)
+    const c = contact(ball, wall ? [wall] : []) || { x: ball.x, y: ball.y, nx: ball.vx > 0 ? -1 : 1, ny: 0 }
+    smear(wall, c.x, c.y, c.nx, c.ny, rad, 18)
+    burst(c.x + c.nx * 4, c.y, 12)
+    ball.dead = true
+}
+
+function drawSplats(dt) {
+    splats = splats.filter(s => {
+        if (s.el) {
+            const now = s.el.getBoundingClientRect()
+            if (!now.width) return false
+            s.x += now.left - s.rect.left
+            s.y += now.top - s.rect.top
+            s.rect = now
+        }
+        s.life -= dt * BALL.CRUMBLE / 2
+        s.y += dt * 0.8 // медленно сползает
+        if (BALL.CRUMBLE && Math.random() < dt) burst(s.x, s.y + 10, 1)
+        const k = Math.max(0, Math.min(1, s.life / 10))
+        ctx.fillStyle = spriteColor
+        ctx.beginPath()
+        for (const { dx, dy, size } of s.blobs) {
+            ctx.moveTo(s.x + dx, s.y + dy)
+            ctx.ellipse(s.x + dx, s.y + dy, size * 0.55 * k, size * k, s.turn, 0, Math.PI * 2)
+        }
+        ctx.fill()
+        return s.life > 0
+    })
+}
+
+function randomType() {
+    const on = [cfg.typeLoose && 'loose', cfg.typeDense && 'dense', cfg.typeSticky && 'sticky'].filter(Boolean)
+    return on[Math.random() * on.length | 0] || 'dense'
+}
+
+function hitWall(ball, speed, wall) {
+    if (ball.type === 'loose' && speed > 60) shatter(ball)
+    else if (ball.type === 'sticky' && speed > cfg.smashSpeed) {
+        splatWall(ball, wall)
+    } else if (ball.type === 'sticky' && speed > 80) {
+        const c = contact(ball, wall ? [wall] : [])
+        if (c) stick(ball, c, Math.min(0.45, speed / 1500))
+    } else if (ball.type === 'dense' && speed > 500 && ball.bounces-- <= 0) shatter(ball)
+}
+
+// удар о поверхность сверху
+function land(ball, hit, rad) {
+    const y = hit.r.top - rad
+    const drop = y - ball.peak
+    // батут подбрасывает любой снежок, не разбивая
+    if (hit.el.classList?.contains('trampoline') && ball.vy > 120) {
+        ball.y = ball.peak = y
+        ball.vy *= -0.9
+        return
+    }
+    if (ball.type === 'loose') {
+        if (drop > 20) return shatter(ball, hit)
+    } else if (ball.type === 'dense') {
+        if (ball.vy > 260 && ball.bounces > 0) {
+            ball.bounces--
+            ball.y = ball.peak = y
+            ball.vy *= -cfg.elasticity
+            return
+        }
+        if (ball.vy > 260 && Math.random() < 0.5) return shatter(ball, hit)
+    } else if (drop > BALL.FALL_HEIGHT) return shatter(ball, hit)
+    delete ball.peak
+    Object.assign(ball, { ground: hit.el, groundRect: hit.r, y, vy: 0 })
+}
+
+// три шара друг на друге
+function isSnowman(head) {
+    const mid = head.on, base = mid?.on
+    return !!base && mid.y - head.y > ballRadius(mid.vol) * 0.8 && base.y - mid.y > ballRadius(base.vol) * 0.8
+}
+
+// песочница пока отключена: true вернёт вход в неё через снеговика
+const SANDBOX_ENABLED = false
+
+// снеговик - тайный вход в песочницу (но не во время теста)
+function checkSnowman(dt) {
+    if (!SANDBOX_ENABLED || held || /^\/(test|sandbox)/.test(location.pathname)) return
+    const head = balls.find(isSnowman)
+    if (!head) return
+    const before = head.shown || 0
+    head.shown = before + dt
+    // ровно один раз, чтобы кнопка "назад" не закидывала обратно
+    if (before < 2 && head.shown >= 2) location.assign('/sandbox/')
+}
+
 function updateBalls(dt) {
     const list = surfaces()
 
@@ -182,13 +344,35 @@ function updateBalls(dt) {
         const rad = ballRadius(ball.vol)
 
         // лежащий снежок постепенно осыпается
-        if (ball.ground || ball.on) {
-            ball.vol -= BALL.CRUMBLE * dt
+        if (ball.ground || ball.on || ball.stuck) {
+            ball.vol -= BALL.CRUMBLE * dt * ({ loose: cfg.looseMelt, dense: 0.5, sticky: 0.5 }[ball.type] ?? 1)
             if (Math.random() < dt * 4) burst(ball.x + (Math.random() - 0.5) * rad, ball.y + rad * 0.6, 1)
             if (ball.vol < 4) {
                 ball.dead = true
                 continue
             }
+        }
+
+        // липкий со временем оседает и прирастает к месту
+        if (ball.type === 'sticky' && (ball.ground || ball.stuck)) {
+            ball.age = ball.vx ? 0 : (ball.age || 0) + dt
+            ball.sag = Math.max(0, Math.min(1, (ball.age - cfg.sagTime) / 12))
+            ball.flat = Math.max(ball.flat || 0, ball.sag * 0.4)
+        }
+
+        if (ball.stuck) {
+            const s = ball.stuck
+            if (s.el) {
+                const now = s.el.getBoundingClientRect()
+                if (!now.width) { ball.stuck = null; continue }
+                const dx = now.left - s.rect.left, dy = now.top - s.rect.top
+                ball.x += dx
+                ball.y += dy
+                s.x += dx
+                s.y += dy
+                s.rect = now
+            }
+            continue
         }
 
         // стоит на другом шаре
@@ -197,7 +381,7 @@ function updateBalls(dt) {
             const calm = balls.includes(base) && Math.abs(base.vx) < 60 && Math.abs(base.vy) < 300
             if (!base.dead && (base === held?.ball || calm)) {
                 ball.x = base.x + ball.offset
-                ball.y = base.y - (ballRadius(base.vol) + ballRadius(ball.vol)) * 0.88
+                ball.y = base.y + (ball.offsetY ?? -(ballRadius(base.vol) + ballRadius(ball.vol)) * 0.88)
                 continue
             }
             ball.on = null
@@ -223,8 +407,12 @@ function updateBalls(dt) {
             const px = ball.x
             ball.x += ball.vx * dt
             solid(ball, px, ball.y, list.filter(s => s.el !== ball.ground))
-            ball.y = r.top - pile.h[column(pile, r, ball.x)] * 0.5 - ballRadius(ball.vol)
-            take(ball, pile, r, ball.x, 8) // всё, что под шаром, налипает на него
+            const radius = ballRadius(ball.vol)
+            const around = [-1, -0.5, 0, 0.5, 1].map(k => pile.h[column(pile, r, ball.x + k * radius)])
+            const sink = ball.type === 'loose' ? cfg.sink : Math.max(0.08, ball.flat || 0)
+            if (ball.flat > 0.1) ball.vx = 0
+            ball.y = r.top - Math.max(...around) * 0.5 - radius * (1 - sink)
+            if (ball.vx) take(ball, pile, r, ball.x, 8) // снег налипает, только пока катится
         } else {
             ball.ground = null
             const prevBottom = ball.y + rad
@@ -239,29 +427,28 @@ function updateBalls(dt) {
                     prevBottom <= s.r.top + 1 && ball.y + rad >= s.r.top)
                 .sort((a, b) => a.r.top - b.r.top)[0]
 
-            if (hit) {
-                if (hit.r.top - rad - ball.peak > BALL.FALL_HEIGHT) {
-                    shatter(ball, hit)
-                    continue
-                }
-                delete ball.peak
-                ball.ground = hit.el
-                ball.groundRect = hit.r
-                ball.y = hit.r.top - rad
-                ball.vy = 0
-            } else solid(ball, px, py, list)
+            const vx = Math.abs(ball.vx)
+            if (hit) land(ball, hit, rad)
+            else {
+                const wall = solid(ball, px, py, list)
+                if (wall) hitWall(ball, vx, wall)
+            }
+            if (ball.dead) continue
         }
         ball.angle += ball.vx * dt / rad
 
         if (ball.x < rad || ball.x > innerWidth - rad) {
             ball.x = Math.max(rad, Math.min(innerWidth - rad, ball.x))
-            ball.vx *= -0.5
+            const speed = Math.abs(ball.vx)
+            ball.vx *= ball.type === 'dense' ? -0.8 : -0.3
+            if (!ball.ground) hitWall(ball, speed)
         }
         if (!ball.ground && ball.y > innerHeight + rad) ball.dead = true
 
         collide(ball, list)
     }
     balls = balls.filter(b => !b.dead)
+    checkSnowman(dt)
 }
 
 function collide(a, list) {
@@ -272,6 +459,14 @@ function collide(a, list) {
         const dist = Math.hypot(dx, a.y - b.y)
         if (dist >= min * 0.95) continue
 
+        const speed = Math.hypot(a.vx - b.vx, a.vy - b.vy)
+        if (a.type === 'loose' && speed > 150) return shatter(a)
+        if ((a.type === 'sticky' || b.type === 'sticky') && (b.ground || b.on)) {
+            const k = min * 0.85 / (dist || 1)
+            delete a.peak
+            Object.assign(a, { on: b, offset: dx * k, offsetY: (a.y - b.y) * k, ground: null, vx: 0, vy: 0 })
+            return
+        }
         const fell = !a.ground && !a.on && a.y - a.peak > BALL.FALL_HEIGHT
         if (fell || Math.hypot(a.vx - b.vx, a.vy - b.vy) > BALL.BREAK_SPEED) {
             shatter(a, list.find(s => s.el === b.ground))
@@ -282,6 +477,7 @@ function collide(a, list) {
             delete a.peak
             a.on = b
             a.offset = dx * 0.4
+            a.offsetY = null
             a.ground = null
             a.vx = a.vy = 0
             return
@@ -295,35 +491,114 @@ function collide(a, list) {
     }
 }
 
+function circle(x, y, radius) {
+    ctx.moveTo(x + radius, y)
+    ctx.arc(x, y, radius, 0, Math.PI * 2)
+}
+
+// мокрый комковатый снег; сторона, которой он прижат, плоская и расплывшаяся
+function drawSticky(ball, r) {
+    const cx = -(ball.stuck?.nx ?? 0), cy = -(ball.stuck?.ny ?? -1) // куда прижат
+    const flat = ball.stuck || ball.ground ? ball.flat || 0 : 0
+    const seed = ball.shape[0] * 10
+    ctx.beginPath()
+    for (let i = 0; i < 28; i++) {
+        const a = i / 28 * Math.PI * 2
+        const rr = r * (1 + 0.08 * Math.sin(3 * a + seed) + 0.05 * Math.sin(7 * a + seed * 2))
+        const turn = a + ball.angle
+        let x = Math.cos(turn) * rr, y = Math.sin(turn) * rr
+        const along = x * cx + y * cy, limit = r * (1 - flat)
+        if (along > limit) { x -= cx * (along - limit); y -= cy * (along - limit) }
+        const side = (y * cx - x * cy) * flat * 0.8 * Math.max(0, along / r)
+        ctx.lineTo(x - cy * side, y + cx * side)
+    }
+    ctx.closePath()
+    ctx.fill()
+    const shade = ctx.createRadialGradient(-r * 0.3, -r * 0.4, r * 0.1, 0, 0, r * 1.2)
+    shade.addColorStop(0, 'rgba(255,255,255,0.7)')
+    shade.addColorStop(0.6, 'rgba(190,185,225,0.25)')
+    shade.addColorStop(1, 'rgba(120,110,170,0.55)')
+    ctx.fillStyle = shade
+    ctx.fill()
+    // влажные блики
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'
+    ctx.beginPath()
+    for (const [a, d, size] of [[3.9, 0.55, 0.11], [4.6, 0.7, 0.07], [0.7, 0.3, 0.06], [2.2, 0.55, 0.05]]) {
+        circle(Math.cos(a + ball.angle) * r * d, Math.sin(a + ball.angle) * r * d, r * size)
+    }
+    ctx.fill()
+}
+
+// рыхлый - пушистый комок, плотный - ледяной и гладкий, липкий - мокрый с каплями
+function carve(x, y) {
+    for (const { pile, r } of surfaces()) {
+        if (x < r.left || x > r.right) continue
+        const mid = column(pile, r, x)
+        if (pile.h[mid] < 2 || y > r.top + 8 || y < r.top - pile.h[mid] - 6) continue
+        pile.trail ??= []
+        for (let i = Math.max(0, mid - 2); i <= Math.min(pile.h.length - 1, mid + 2); i++) {
+            const depth = pile.h[i] * (Math.abs(i - mid) < 2 ? 0.8 : 0.4)
+            if (depth > (pile.trail[i] || 0)) pile.trail[i] = depth
+        }
+    }
+}
+
+function healTrails(dt) {
+    for (const { trail } of piles.values()) {
+        trail?.forEach((v, i) => trail[i] = Math.max(0, v - dt * 0.6))
+    }
+}
+
 function drawBall(ball) {
-    const { x, y, angle } = ball
+    const { x, y, angle, type } = ball
     const r = ballRadius(ball.vol)
     ctx.save()
     ctx.translate(x, y)
-    ctx.beginPath()
-    ctx.arc(0, 0, r, 0, Math.PI * 2)
     ctx.fillStyle = spriteColor
-    ctx.fill()
+    ctx.beginPath()
+    if (type === 'sticky') {
+        drawSticky(ball, r)
+    } else if (type === 'loose') {
+        circle(0, 0, r * 0.72)
+        ball.shape.forEach((m, i) => {
+            const a = angle + i / ball.shape.length * Math.PI * 2
+            circle(Math.cos(a) * r * 0.68, Math.sin(a) * r * 0.68, r * 0.34 * m)
+        })
+        ctx.fill()
+    } else {
+        circle(0, 0, r)
+        ctx.fill()
+        const shade = ctx.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r * 1.1)
+        shade.addColorStop(0, 'rgba(255,255,255,0.6)')
+        shade.addColorStop(1, 'rgba(110,135,175,0.55)')
+        ctx.fillStyle = shade
+        ctx.fill()
+        if (type === 'dense') {
+            ctx.strokeStyle = 'rgba(120,145,185,0.8)'
+            ctx.lineWidth = 1
+            ctx.stroke()
+            ctx.fillStyle = '#fff'
+            ctx.beginPath()
+            ctx.ellipse(-r * 0.38, -r * 0.45, r * 0.28, r * 0.13, -0.7, 0, Math.PI * 2)
+            ctx.fill()
+        }
+    }
 
-    const shade = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.2, 0, 0, r)
-    shade.addColorStop(0, 'rgba(255,255,255,0.5)')
-    shade.addColorStop(1, 'rgba(70,100,150,0.45)')
-    ctx.fillStyle = shade
-    ctx.fill()
-
-    // комочки на поверхности, чтобы было видно вращение
-    ctx.rotate(angle)
-    ctx.fillStyle = 'rgba(90,120,170,0.25)'
-    for (const [a, d, s] of [[0.4, 0.55, 0.14], [2.5, 0.65, 0.1], [4.3, 0.4, 0.12]]) {
+    if (!isSnowman(ball) && type === 'loose') {
+        // комочки, чтобы было видно вращение
+        ctx.rotate(angle)
+        ctx.fillStyle = 'rgba(90,120,170,0.22)'
         ctx.beginPath()
-        ctx.arc(Math.cos(a) * r * d, Math.sin(a) * r * d, r * s, 0, Math.PI * 2)
+        for (const [a, d, size] of [[0.4, 0.5, 0.14], [2.5, 0.6, 0.1], [4.3, 0.35, 0.12]]) {
+            circle(Math.cos(a) * r * d, Math.sin(a) * r * d, r * size)
+        }
         ctx.fill()
     }
     ctx.restore()
 }
 
 function grab(e) {
-    if (!canvas || !cfg.balls || held || e.button > 0 || e.target.closest?.('dialog, input, select')) return
+    if (!canvas || !cfg.balls || held || e.button > 0 || e.target.closest?.('dialog, input, select, #gen')) return
     const { clientX: x, clientY: y } = e
 
     // сначала пробуем поднять готовый снежок, потом лепим новый
@@ -349,7 +624,11 @@ function carry(e) {
     if (!held.moved) return
     balls = balls.filter(b => b !== ball)
 
-    Object.assign(ball, { ground: null, on: null })
+    const surfacesNow = surfaces()
+    if (ball.ground || ball.stuck) tear(ball, surfacesNow)
+    held.cx = e.clientX
+    held.cy = e.clientY
+    Object.assign(ball, { ground: null, on: null, stuck: null, flat: 0 })
     delete ball.peak
     const list = surfaces()
     const fromX = ball.x, fromY = ball.y
@@ -391,7 +670,7 @@ function carry(e) {
 
 function release(e) {
     if (!held || e.pointerId !== held.id) return
-    const { ball, fresh, moved, time, vx, vy } = held
+    const { ball, fresh, moved, time, vx, vy, cx, cy } = held
     held = null
 
     if (!moved) {
@@ -404,6 +683,17 @@ function release(e) {
     const place = e.timeStamp - time > 80 || Math.hypot(vx, vy) < BALL.PLACE_SPEED
     ball.vx = place ? 0 : vx
     ball.vy = place ? 0 : vy
+
+    // липкий клеится к чему прикоснулся; чем сильнее прижали (курсор ушёл дальше шара), тем больше сплющится
+    if (ball.type === 'sticky' && place) {
+        const c = contact(ball, surfaces())
+        if (c) {
+            const press = Math.hypot(cx - ball.x, cy - ball.y)
+            stick(ball, c, press < 12 ? 0 : Math.min(0.45, press / 120))
+            balls.push(ball)
+            return
+        }
+    }
 
     // положили на кнопку или карточку - сажаем ровно на верхний край
     const rad = ballRadius(ball.vol)
@@ -419,14 +709,38 @@ function release(e) {
     balls.push(ball)
 }
 
-function drawPile({ h }, r) {
-    ctx.beginPath()
-    ctx.moveTo(r.left, r.top + 1)
-    for (let i = 0; i < h.length; i++) {
-        const smooth = ((h[i - 1] || 0) + h[i] * 2 + (h[i + 1] || 0)) / 4
-        ctx.lineTo(r.left + Math.min(r.width, i * SNOW.STEP + SNOW.STEP / 2), r.top + 1 - smooth)
+function drawPile({ h, seed = 0, trail = [] }, r, radius = 0) {
+    const n = h.length
+    // слишком крутые склоны осыпаются, и получается горка, а не столб
+    for (let i = 0; i < n - 1; i++) {
+        const diff = h[i] - h[i + 1]
+        if (Math.abs(diff) > cfg.slope) {
+            const move = (diff - Math.sign(diff) * cfg.slope) / 2
+            h[i] -= move
+            h[i + 1] += move
+        }
     }
-    ctx.lineTo(r.right, r.top + 1)
+
+    const scale = Math.min(1, r.width / 350)
+    const top = [], bottom = []
+    for (let i = 0; i < n; i++) {
+        const x = r.left + Math.min(r.width, i * SNOW.STEP + SNOW.STEP / 2)
+        const side = Math.min(x - r.left, r.right - x)
+        const edge = r.top + 1 + (side < radius ? radius - Math.sqrt(radius ** 2 - (radius - side) ** 2) : 0)
+        let v = ((h[i - 1] || 0) + h[i] * 2 + (h[i + 1] || 0)) / 4 - (trail[i] || 0)
+        if (v < 0.3) v = 0
+        // наплыв на элемент и редкие языки свисающего снега
+        const drip = Math.max(0, Math.sin(i * 0.37 + seed)) ** 6
+        const lip = Math.min(8, v * 0.4) * (0.7 + 0.3 * Math.sin(i * 1.3 + seed * 2)) + Math.min(9, v) * drip
+        top.push([x, edge - v * (0.4 + 0.6 * scale)])
+        bottom.push([x, edge + lip * scale * cfg.overhang])
+    }
+    ctx.beginPath()
+    ctx.moveTo(r.left, bottom[0][1])
+    ctx.quadraticCurveTo(r.left - Math.min(8, h[0] * 0.6) * scale, top[0][1], ...top[0])
+    for (const p of top) ctx.lineTo(...p)
+    ctx.quadraticCurveTo(r.right + Math.min(8, h[n - 1] * 0.6) * scale, top[n - 1][1], r.right, bottom[n - 1][1])
+    for (let i = n - 1; i >= 0; i--) ctx.lineTo(...bottom[i])
     ctx.fill()
 }
 
@@ -451,28 +765,31 @@ function makeSprite(color, crystal) {
     c.width = c.height = 64
     const g = c.getContext('2d')
     g.translate(32, 32)
+    const rnd = (a, b) => a + Math.random() * (b - a)
 
     if (crystal) {
         g.strokeStyle = color
-        g.lineWidth = 3
         g.lineCap = 'round'
-        g.beginPath()
+        const branch = rnd(10, 20), spread = rnd(5, 10)
         for (let i = 0; i < 6; i++) {
-            g.moveTo(0, 0)
-            g.lineTo(0, -29)
-            g.moveTo(-8, -26)
-            g.lineTo(0, -17)
-            g.lineTo(8, -26)
-            g.rotate(Math.PI / 3)
-        }
-        g.stroke()
-    } else {
-        // мягкий комочек: плотный центр, прозрачные края
-        g.fillStyle = color
-        for (const [r, a] of [[30, 0.12], [23, 0.3], [16, 1]]) {
-            g.globalAlpha = a
+            const len = rnd(19, 29), at = branch + rnd(-3, 3)
+            g.lineWidth = rnd(2, 4)
             g.beginPath()
-            g.arc(0, 0, r, 0, Math.PI * 2)
+            g.moveTo(0, 0)
+            g.lineTo(rnd(-2, 2), -len)
+            g.moveTo(0, -at)
+            g.lineTo(-spread, -at - rnd(4, 9))
+            if (Math.random() < 0.85) { g.moveTo(0, -at); g.lineTo(spread, -at - rnd(4, 9)) }
+            g.stroke()
+            g.rotate(Math.PI / 3 + rnd(-0.08, 0.08))
+        }
+    } else {
+        // неровный комочек из нескольких пятен
+        g.fillStyle = color
+        for (let i = 0; i < 5; i++) {
+            g.globalAlpha = i ? 0.55 : 0.9
+            g.beginPath()
+            g.arc(i ? rnd(-12, 12) : 0, i ? rnd(-12, 12) : 0, rnd(10, 19), 0, Math.PI * 2)
             g.fill()
         }
     }
@@ -490,7 +807,8 @@ function makeFlake(layer, y) {
         freq: 0.5 + Math.random(),
         angle: Math.random() * Math.PI,
         spin: (Math.random() - 0.5) * 1.2,
-        push: 0
+        push: 0,
+        variant: Math.random() * 6 | 0
     }
 }
 
@@ -508,7 +826,8 @@ function drawFlakes(color, time) {
 
     if (color !== spriteColor) {
         spriteColor = color
-        sprites = { dot: makeSprite(color, false), crystal: makeSprite(color, true) }
+        const many = crystal => Array.from({ length: 6 }, () => makeSprite(color, crystal))
+        sprites = { dot: many(false), crystal: many(true) }
     }
 
     // ветер плавно меняет силу и направление
@@ -535,10 +854,10 @@ function drawFlakes(color, time) {
             ctx.save()
             ctx.translate(f.x, f.y)
             ctx.rotate(f.angle)
-            ctx.drawImage(sprites.crystal, -size, -size, d, d)
+            ctx.drawImage(sprites.crystal[f.variant], -size, -size, d, d)
             ctx.restore()
         } else {
-            ctx.drawImage(sprites.dot, f.x - size, f.y - size, d, d)
+            ctx.drawImage(sprites.dot[f.variant], f.x - size, f.y - size, d, d)
         }
     }
     ctx.globalAlpha = 1
@@ -561,6 +880,8 @@ function draw(time = performance.now()) {
     const { r: red, g: green, b: blue, a: alpha } = cfg.color
     const color = `rgba(${red}, ${green}, ${blue}, ${alpha})`
     const dt = Math.min(0.05, (time - lastTime) / 1000 || 0)
+    if (cfg.frost) updateFrost(color, time)
+    else removeFrost()
     drawFlakes(color, time)
     ctx.fillStyle = color
 
@@ -569,7 +890,7 @@ function draw(time = performance.now()) {
     }
 
     if (time - targetsAt > 500) {
-        targets = [...document.querySelectorAll('.card, button')]
+        targets = [...document.querySelectorAll('.card, button, .snow-solid, .element-bg')]
         targetsAt = time
     }
     for (const el of targets) {
@@ -582,7 +903,8 @@ function draw(time = performance.now()) {
         const pile = getPile(el, r.width)
         if (cfg.piles) accumulate(pile)
         else pile.h.fill(0)
-        drawPile(pile, r)
+        pile.seed ??= Math.random() * 100
+        drawPile(pile, r, Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, r.height / 2))
     }
 
     falling = falling.filter(f => f.y < innerHeight)
@@ -597,8 +919,13 @@ function draw(time = performance.now()) {
     ctx.fill()
 
     updateBalls(dt)
+    drawSplats(dt)
     for (const ball of balls) if (ball !== held?.ball) drawBall(ball)
     if (held) drawBall(held.ball)
+    if (cfg.outfits) {
+        for (const head of balls) if (isSnowman(head)) drawOutfit(ctx, head, ballRadius(head.vol))
+    }
+    healTrails(dt)
 
     if (performance.now() - lastSave > SNOW.SAVE_INTERVAL) saveSnow()
 
@@ -640,7 +967,7 @@ function shake(x, y) {
 }
 
 function toggle() {
-    const on = root.classList.contains('anim-snow')
+    const on = root.classList.contains('anim-snow') || document.body.hasAttribute('data-sandbox')
 
     if (on && !canvas) {
         canvas = document.createElement('canvas')
@@ -661,6 +988,8 @@ function toggle() {
         falling = []
         flakes = []
         balls = []
+        splats = []
+        removeFrost()
         held = null
     }
 }
@@ -683,12 +1012,16 @@ addEventListener('pointermove', e => {
     }
     const speed = last ? Math.hypot(e.clientX - last.x, e.clientY - last.y) / Math.max(8, e.timeStamp - last.t) : 0
     last = { x: e.clientX, y: e.clientY, t: e.timeStamp }
-    if (e.pointerType === 'mouse' && speed > 0.6) shake(e.clientX, e.clientY)
+    if (cfg.frost) thaw(e.clientX, e.clientY)
+    if (e.pointerType !== 'mouse') return
+    if (speed > 0.6) shake(e.clientX, e.clientY)
+    else if (cfg.trails) carve(e.clientX, e.clientY)
 })
 addEventListener('pointerdown', grab)
 addEventListener('pointerup', release)
 addEventListener('snow-config', e => {
     if (!canvas) return
+    if (e.detail === 'clear') { balls = []; splats = []; falling = []; for (const p of piles.values()) p.h.fill(0) }
     if (e.detail === 'amount') seedFlakes()
     if (e.detail === 'balls' && !cfg.balls) { balls = []; held = null }
 })
@@ -708,7 +1041,11 @@ addEventListener('click', e => {
 
 addEventListener('touchmove', e => {
     if (held) return
-    for (const t of e.touches) shake(t.clientX, t.clientY)
+    for (const t of e.touches) {
+        if (cfg.frost) thaw(t.clientX, t.clientY)
+        if (cfg.trails) carve(t.clientX, t.clientY)
+        else shake(t.clientX, t.clientY)
+    }
 }, { passive: true })
 
 new MutationObserver(toggle).observe(root, { attributes: true, attributeFilter: ['class'] })

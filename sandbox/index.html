@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<!-- песочница отключена до переделки: удалите эту строку, чтобы включить -->
+<script>location.replace('/')</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="/shared/css/colors.css">
+<link rel="stylesheet" href="/shared/css/fonts.css">
+<link rel="stylesheet" href="/shared/css/classes.css">
+<link rel="stylesheet" href="/shared/css/shared.css">
+<title>Снежная песочница</title>
+<style>
+  body { margin: 0; height: 100vh; height: 100dvh; overflow: hidden; touch-action: none; user-select: none }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px }
+  nav button { width: auto }
+  nav [aria-pressed="true"] { outline: 2px solid currentColor }
+  .snow-solid { position: absolute; background: #6b5f8f; border-radius: 6px }
+  .trampoline { background: #e0659a }
+  .mover { background: #4f9d9a; animation: slide var(--t) ease-in-out infinite alternate }
+  @keyframes slide { to { transform: translateX(var(--d)) } }
+  details { position: relative }
+  summary { cursor: pointer; padding: 8px }
+  #gen { position: absolute; right: 0; z-index: 100; width: 280px; max-height: 70vh; overflow: auto; padding: 10px; border-radius: 8px; background: #2c2b36; color: #eee; touch-action: pan-y }
+  #gen label { display: grid; grid-template-columns: 1fr 34px; margin-bottom: 6px }
+  #gen input { grid-column: 1 / -1; grid-row: 2 }
+</style>
+</head>
+<body class="regular-bg regular-color" data-sandbox>
+<nav>
+  <a href="/"><button type="button">Назад</button></a>
+  <button type="button" data-type="random">Случайный</button>
+  <button type="button" data-type="loose">Рыхлый</button>
+  <button type="button" data-type="dense">Плотный</button>
+  <button type="button" data-type="sticky">Липкий</button>
+  <button type="button" id="remap">Новая карта</button>
+  <button type="button" id="clear">Очистить</button>
+  <button type="button" data-open-settings>Настройки</button>
+  <details><summary>Генерация</summary><div id="gen"></div></details>
+</nav>
+<p style="margin:0 8px">Подождите, пока нападёт снег, затем тяните его из сугроба.</p>
+<div class="snow-solid" style="left:0;right:0;bottom:0;height:40px;border-radius:0"></div>
+<div id="map"></div>
+<script type="module" src="/shared/js/settings.js"></script>
+<script type="module">
+import { snowCfg, setSnow } from '/shared/js/snow-config.js'
+const types = document.querySelectorAll('[data-type]')
+const KEYS = { loose: 'typeLoose', dense: 'typeDense', sticky: 'typeSticky' }
+const current = () => {
+  const on = Object.keys(KEYS).filter(t => snowCfg[KEYS[t]])
+  return on.length === 3 ? 'random' : on.length === 1 ? on[0] : ''
+}
+const mark = () => types.forEach(b => b.setAttribute('aria-pressed', b.dataset.type === current()))
+types.forEach(b => b.onclick = () => {
+  for (const [type, key] of Object.entries(KEYS)) setSnow(key, b.dataset.type === 'random' || b.dataset.type === type)
+})
+addEventListener('snow-config', mark)
+mark()
+const clear = () => dispatchEvent(new CustomEvent('snow-config', { detail: 'clear' }))
+document.getElementById('clear').onclick = clear
+
+// случайная карта: плитки по своим колонкам, чтобы не слипались, и несколько стенок
+const rand = (a, b) => a + Math.random() * (b - a)
+const map = document.getElementById('map')
+// [ключ, подпись, по умолчанию, min, max]; частоты объектов - это веса
+const PARAMS = [
+  ['cols', 'Клеток по ширине', Math.max(2, Math.floor(innerWidth / 250)), 1, 10],
+  ['rows', 'Ярусов по высоте', 3, 1, 6],
+  ['plank', 'Плитки: частота', 6, 0, 10],
+  ['box', 'Ящики: частота', 2, 0, 10],
+  ['stairs', 'Лестницы: частота', 2, 0, 10],
+  ['cup', 'Корзины: частота', 1, 0, 10],
+  ['mover', 'Движущиеся плитки: частота', 2, 0, 10],
+  ['tramp', 'Батуты: частота', 1, 0, 10],
+  ['empty', 'Пустые клетки: частота', 2, 0, 10],
+  ['walls', 'Шанс стенки, %', 50, 0, 100],
+  ['size', 'Размер объектов, %', 100, 40, 100],
+  ['speed', 'Время хода плиток, с', 4, 1, 12],
+  ['round', 'Скругление, px', 9, 0, 9]
+]
+const DEFAULTS = Object.fromEntries(PARAMS.map(p => [p[0], p[2]]))
+let cfg = { ...DEFAULTS }
+try { Object.assign(cfg, JSON.parse(localStorage.getItem('sandboxCfg'))) } catch {}
+
+function block(left, top, width, height, extra = '') {
+  const div = document.createElement('div')
+  div.className = 'snow-solid ' + extra
+  div.style.cssText = `left:${left}px;top:${top}px;width:${width}px;height:${height}px;border-radius:${rand(0, cfg.round)}px`
+  map.append(div)
+  return div
+}
+
+// каждый объект не выходит за пределы своей клетки
+const SHAPES = {
+  plank: (x, y, w) => block(x, y, w, 16),
+  box: (x, y, w) => {
+    const side = Math.min(w, rand(34, 70))
+    block(x + rand(0, w - side), y, side, rand(30, 56))
+  },
+  stairs: (x, y, w) => {
+    const up = Math.random() < 0.5
+    for (let i = 0; i < 3; i++) block(x + i * w / 3, y + (up ? 2 - i : i) * 22, w / 3, 14)
+  },
+  cup: (x, y, w) => {
+    block(x, y, 10, 44)
+    block(x + w - 10, y, 10, 44)
+    block(x + 10, y + 30, w - 20, 14)
+  },
+  mover: (x, y, w) => {
+    const div = block(x, y, w * 0.6, 16, 'mover')
+    div.style.setProperty('--d', w * 0.4 + 'px')
+    div.style.setProperty('--t', cfg.speed + 's')
+  },
+  tramp: (x, y, w) => block(x, y, w * 0.7, 14, 'trampoline')
+}
+
+function pick() {
+  const names = [...Object.keys(SHAPES), 'empty']
+  let roll = rand(0, names.reduce((sum, n) => sum + +cfg[n], 0))
+  return names.find(n => (roll -= cfg[n]) < 0)
+}
+
+// стенки стоят только на границах клеток, поэтому ничего не пересекается
+function generate() {
+  clear()
+  map.replaceChildren()
+  const top = document.querySelector('nav').offsetHeight + 90
+  const ground = innerHeight - 40
+  const cols = +cfg.cols, rows = +cfg.rows
+  const w = innerWidth / cols, h = (ground - top) / rows
+  const pad = Math.min(36, w * 0.18)
+
+  for (let col = 0; col < cols; col++) {
+    for (let row = 0; row < rows; row++) {
+      const shape = SHAPES[pick()]
+      if (!shape) continue
+      const width = (w - pad * 2) * rand(0.7, 1) * cfg.size / 100
+      shape(col * w + pad + rand(0, w - pad * 2 - width), top + row * h + rand(0, Math.max(0, h - 70)), width)
+    }
+    if (col && Math.random() * 100 < cfg.walls) {
+      const y = rand(top + h * 0.5, ground - 60)
+      block(col * w - 9, y, 18, ground - y)
+    }
+  }
+}
+
+const panel = document.getElementById('gen')
+function buildPanel() {
+  panel.replaceChildren()
+  for (const [key, label, , min, max] of PARAMS) {
+    const row = document.createElement('label')
+    row.innerHTML = `<span>${label}</span><output>${cfg[key]}</output><input type="range" min="${min}" max="${max}" value="${cfg[key]}">`
+    const input = row.querySelector('input')
+    input.oninput = () => row.querySelector('output').textContent = input.value
+    input.onchange = () => {
+      cfg[key] = +input.value
+      try { localStorage.setItem('sandboxCfg', JSON.stringify(cfg)) } catch {}
+      generate()
+    }
+    panel.append(row)
+  }
+  const reset = document.createElement('button')
+  reset.type = 'button'
+  reset.textContent = 'Сбросить генерацию'
+  reset.onclick = () => {
+    cfg = { ...DEFAULTS }
+    try { localStorage.removeItem('sandboxCfg') } catch {}
+    buildPanel()
+    generate()
+  }
+  panel.append(reset)
+}
+buildPanel()
+document.getElementById('remap').onclick = generate
+generate()
+mark()
+</script>
+</body>
+</html>

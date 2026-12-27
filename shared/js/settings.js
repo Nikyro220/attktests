@@ -441,7 +441,10 @@ function setAnim(key, on) {
 	root.classList.toggle('no-anim-' + key, !on)
 }
 
-const resetAnimations = () => ANIMATIONS.forEach(a => setAnim(a.key, animDefault(a.key)))
+// снег настраивается в разделе «Прочее», общие переключатели анимаций его не трогают
+const UI_ANIMATIONS = ANIMATIONS.filter(a => a.key !== 'snow')
+
+const resetAnimations = () => UI_ANIMATIONS.forEach(a => setAnim(a.key, animDefault(a.key)))
 
 if (Storage.get(STORAGE_KEYS.NO_ANIM) === 'true') ANIMATIONS.forEach(a => setAnim(a.key, false))
 Storage.remove(STORAGE_KEYS.NO_ANIM)
@@ -466,8 +469,8 @@ const animationSettings = [
 	new CheckboxSetting({
 		key: 'animAll',
 		label: 'Все анимации',
-		get: () => ANIMATIONS.every(a => animEnabled(a.key)),
-		set: v => ANIMATIONS.forEach(a => setAnim(a.key, v))
+		get: () => UI_ANIMATIONS.every(a => animEnabled(a.key)),
+		set: v => UI_ANIMATIONS.forEach(a => setAnim(a.key, v))
 	}),
 	...ANIMATIONS.map(a => new CheckboxSetting({
 		key: STORAGE_KEYS.ANIM_PREFIX + a.key,
@@ -477,6 +480,8 @@ const animationSettings = [
 		reset: () => setAnim(a.key, animDefault(a.key))
 	}))
 ]
+
+const snowToggle = animationSettings.find(s => s.key === STORAGE_KEYS.ANIM_PREFIX + 'snow')
 
 const CONFIG = [
 	new Group('Цвета', [
@@ -506,10 +511,11 @@ const CONFIG = [
 		themeRange('radius', 'Скругление углов', '--radius', 0, 20, 1, 'px', 2)
 	]),
 
-	new Group('Анимации', animationSettings, {reset: resetAnimations}),
+	new Group('Анимации', animationSettings.filter(s => s !== snowToggle), {reset: resetAnimations}),
 
 	new Group('Прочее', [
 		themeRange('delay', 'Пауза перед следующим вопросом', '--answer-delay', 0.5, 10, 0.5, 's', 3),
+		snowToggle
 	])
 ]
 
@@ -799,7 +805,7 @@ function buildField(setting) {
 }
 
 function refresh() {
-	if (snowSection) snowSection.style.display = animEnabled('snow') ? '' : 'none'
+	if (snowSection) snowSection.style.display = animEnabled('snow') || document.body.hasAttribute('data-sandbox') ? '' : 'none'
 
 	controls.forEach(c => {
 		const {setting, input, output, resetBtn, sync} = c
