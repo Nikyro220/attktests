@@ -205,8 +205,8 @@ function renderReview() {
         const item = line('div', '', 'stack gap-sm element-bg regular-border review-item')
         item.append(
             line('p', m.q, 'wrap'),
-            line('p', 'Ваш ответ: ' + m.chosen, 'wrong-color wrap'),
-            line('p', 'Правильно: ' + m.correct, 'correct-color wrap')
+            line('p', 'Ваш ответ: ' + m.chosen, 'wrong-bg wrong-border wrong-color review-answer wrap'),
+            line('p', 'Правильно: ' + m.correct, 'correct-bg correct-border correct-color review-answer wrap')
         )
         box.append(item)
     }
