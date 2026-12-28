@@ -190,7 +190,7 @@ function clearNextTimer() {
 
 function updateWrongBtn() {
     wrongBtn.textContent = `Повторить проблемные вопросы (${wrongQuestions.length})`
-    wrongBtn.hidden = !(wrongQuestions.length && !isSingle)
+    wrongBtn.hidden = !!currentQuestion || !wrongQuestions.length || isSingle
 }
 
 function renderReview() {
@@ -255,9 +255,8 @@ addEventListener('pointerdown', e => {
     holdTimer = setTimeout(pauseNext, 150)
 })
 addEventListener('pointerup', resumeNext)
-addEventListener('pointercancel', resumeNext) // палец начал прокручивать страницу
+addEventListener('pointercancel', resumeNext) 
 addEventListener('blur', resumeNext)
-// долгое нажатие на телефоне не должно открывать меню
 addEventListener('contextmenu', e => { if (awaitingNext) e.preventDefault() })
 
 addEventListener('keydown', e => {
@@ -311,6 +310,7 @@ function showFinished() {
     answersEl.innerHTML = ''
     currentQuestion = null
     byId('finishBtn').hidden = true
+    updateWrongBtn()
     renderReview()
     updateSeedBadge()
     saveState()
@@ -328,6 +328,7 @@ function loadNextFromPool(skipSave) {
     const q = questionsPool.pop()
     currentQuestion = q
     byId('finishBtn').hidden = isSingle
+    updateWrongBtn()
     themeEl.textContent = q.type || ''
     qEl.textContent = q.question
     renderAnswers(q)
@@ -543,25 +544,22 @@ function finishTest(title) {
 
 const endExam = () => finishTest(UI.TIME_UP)
 
-// ---------- Подсказка перед тестом ----------
 
 function showHint() {
-    if (localStorage.getItem('testHint') === 'off') return Promise.resolve()
+    if (localStorage.getItem('testHint') === 'off') return
 
-    const dialog = document.createElement('dialog')
-    dialog.className = 'test-hint container-bg regular-color regular-border'
-    dialog.innerHTML = `
-        <p>Удерживайте палец, мышь или пробел, чтобы остановить переход к следующему вопросу.</p>
-        <p class="muted-color">Клавиши 1–5 выбирают ответ. Длительность паузы: Настройки > Прочее.</p>
-        <button type="button">Понятно</button>
-        <button type="button" class="secondary" data-never>Больше не показывать</button>`
-    dialog.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
-        if ('never' in btn.dataset) localStorage.setItem('testHint', 'off')
-        dialog.close()
-    }))
-    document.body.append(dialog)
-    dialog.showModal()
-    return new Promise(done => dialog.addEventListener('close', () => { dialog.remove(); done() }))
+    const hint = document.createElement('div')
+    hint.className = 'test-hint element-bg regular-border muted-color small'
+    hint.setAttribute('role', 'status')
+    hint.innerHTML = `
+        <span>Удерживайте палец, мышь или пробел, чтобы остановить переход к следующему вопросу. Клавиши 1–5 выбирают ответ.</span>
+        <button type="button" class="secondary">Не показывать</button>`
+    hint.querySelector('button').addEventListener('click', () => {
+        localStorage.setItem('testHint', 'off')
+        hint.remove()
+    })
+    document.body.append(hint)
+    setTimeout(() => hint.remove(), 7000)
 }
 
 // ---------- Инициализация ----------
@@ -592,7 +590,7 @@ new QuestionModule(id, { basePath: PATHS.JSON_REL }).load()
         questionsPool = buildPool(baseQuestions, totalCount)
         updateStats()
         loadNextFromPool()
-        // время экзамена пойдёт после того, как закроют подсказку
-        showHint().then(() => startExam(false))
+        showHint()
+        startExam(false)
     })
     .catch(err => console.error('Ошибка:', err))

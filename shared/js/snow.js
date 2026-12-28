@@ -14,7 +14,9 @@ let ctx = null
 let frame = 0
 let lastSave = 0
 
-const maxFor = el => (el.matches('.card') ? SNOW.MAX_CARD : SNOW.MAX_OTHER)
+
+const maxFor = el => el.matches('#answers *, .reset-btn, .test-hint, .test-hint button') ? 0
+    : el.matches('.card') ? SNOW.MAX_CARD : SNOW.MAX_OTHER
 
 function saveSnow() {
     writeJSON(STORAGE.SNOW, [...piles].map(([el, p]) => [
@@ -38,7 +40,8 @@ function getPile(el, width) {
     let pile = piles.get(el)
 
     if (!pile) {
-        const saved = savedPiles.get(el.dataset.snowId) || []
+        const limit = maxFor(el) * cfg.pileHeight
+        const saved = (savedPiles.get(el.dataset.snowId) || []).map(v => Math.min(v, limit))
         pile = { h: Array.from({ length: n }, (_, i) => saved[i] || (document.body.hasAttribute('data-sandbox') && el.matches('.snow-solid') ? 12 : 0)), max: maxFor(el) }
         piles.set(el, pile)
     } else if (pile.h.length !== n) {
@@ -883,10 +886,6 @@ function scatter(x, y) {
 let targets = []
 let targetsAt = -Infinity
 
-// пока страница прокручивается, холст не успевает за элементами - прячем сугробы
-let scrolledAt = -Infinity
-addEventListener('scroll', () => scrolledAt = performance.now(), { capture: true, passive: true })
-
 // не рисуем снег на элементах, уехавших под шапку или другой блок
 function visible(el, r) {
     const y = r.top + 2
@@ -915,7 +914,6 @@ function draw(time = performance.now()) {
         targets = [...document.querySelectorAll('.card, button, .snow-solid, .element-bg')]
         targetsAt = time
     }
-    const fade = Math.max(0, Math.min(1, (performance.now() - scrolledAt - 100) / 200))
     for (const el of targets) {
         if (el.closest('dialog')) continue
         if (!el.dataset.snowId) el.dataset.snowId = Math.random().toString(36).slice(2)
@@ -927,11 +925,19 @@ function draw(time = performance.now()) {
         if (cfg.piles) accumulate(pile)
         else pile.h.fill(0)
         pile.seed ??= Math.random() * 100
-        if (!fade || r.bottom < 0 || r.top > innerHeight + 60 || !visible(el, r)) continue
-        ctx.globalAlpha = fade
+        if (r.bottom < 0 || r.top > innerHeight + 60 || !visible(el, r)) continue
         drawPile(pile, r, Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, r.height / 2))
     }
-    ctx.globalAlpha = 1
+
+    // полоску таймера повторяем на холсте поверх сугробов, иначе снег её закрывает
+    const timer = document.getElementById('timerBar')
+    const bar = timer && timer.getBoundingClientRect()
+    if (bar && bar.width) {
+        ctx.save()
+        ctx.fillStyle = getComputedStyle(timer).backgroundColor
+        ctx.fillRect(bar.left, bar.top, bar.width, bar.height)
+        ctx.restore()
+    }
 
     falling = falling.filter(f => f.y < innerHeight)
     ctx.beginPath()
