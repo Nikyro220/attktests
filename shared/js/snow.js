@@ -756,32 +756,37 @@ const LAYERS = [
 let flakes = []
 let sprites = null
 let spriteColor = ''
+let spriteKey = ''
 let lastTime = 0
 
 const between = ([a, b]) => a + Math.random() * (b - a)
 
 function makeSprite(color, crystal) {
     const c = document.createElement('canvas')
-    c.width = c.height = 64
+    c.width = c.height = cfg.flakeRes
     const g = c.getContext('2d')
+    g.scale(cfg.flakeRes / 64, cfg.flakeRes / 64)
     g.translate(32, 32)
-    const rnd = (a, b) => a + Math.random() * (b - a)
+    // при нулевой случайности все значения берутся из середины диапазона
+    const rnd = (a, b) => (a + b) / 2 + (Math.random() - 0.5) * (b - a) * cfg.flakeRandom
 
     if (crystal) {
         g.strokeStyle = color
         g.lineCap = 'round'
+        const arms = cfg.flakeArms
         const branch = rnd(10, 20), spread = rnd(5, 10)
-        for (let i = 0; i < 6; i++) {
+        for (let i = 0; i < arms; i++) {
             const len = rnd(19, 29), at = branch + rnd(-3, 3)
-            g.lineWidth = rnd(2, 4)
+            g.lineWidth = Math.max(1, rnd(2, 4))
             g.beginPath()
             g.moveTo(0, 0)
             g.lineTo(rnd(-2, 2), -len)
-            g.moveTo(0, -at)
-            g.lineTo(-spread, -at - rnd(4, 9))
-            if (Math.random() < 0.85) { g.moveTo(0, -at); g.lineTo(spread, -at - rnd(4, 9)) }
+            for (const side of [-1, 1]) {
+                g.moveTo(0, -at)
+                g.lineTo(side * spread, -at - rnd(4, 9))
+            }
             g.stroke()
-            g.rotate(Math.PI / 3 + rnd(-0.08, 0.08))
+            g.rotate(Math.PI * 2 / arms + rnd(-0.08, 0.08))
         }
     } else {
         // неровный комочек из нескольких пятен
@@ -789,7 +794,7 @@ function makeSprite(color, crystal) {
         for (let i = 0; i < 5; i++) {
             g.globalAlpha = i ? 0.55 : 0.9
             g.beginPath()
-            g.arc(i ? rnd(-12, 12) : 0, i ? rnd(-12, 12) : 0, rnd(10, 19), 0, Math.PI * 2)
+            g.arc(i ? rnd(-12, 12) : 0, i ? rnd(-12, 12) : 0, Math.max(3, rnd(10, 19)), 0, Math.PI * 2)
             g.fill()
         }
     }
@@ -824,7 +829,10 @@ function drawFlakes(color, time) {
     const dt = Math.min(0.05, (time - lastTime) / 1000 || 0)
     lastTime = time
 
-    if (color !== spriteColor) {
+    // спрайты пересоздаются, когда меняется цвет или форма
+    const key = [color, cfg.flakeRes, cfg.flakeRandom, cfg.flakeArms].join()
+    if (key !== spriteKey) {
+        spriteKey = key
         spriteColor = color
         const many = crystal => Array.from({ length: 6 }, () => makeSprite(color, crystal))
         sprites = { dot: many(false), crystal: many(true) }
@@ -875,6 +883,20 @@ function scatter(x, y) {
 let targets = []
 let targetsAt = -Infinity
 
+// пока страница прокручивается, холст не успевает за элементами - прячем сугробы
+let scrolledAt = -Infinity
+addEventListener('scroll', () => scrolledAt = performance.now(), { capture: true, passive: true })
+
+// не рисуем снег на элементах, уехавших под шапку или другой блок
+function visible(el, r) {
+    const y = r.top + 2
+    if (y < 0 || y > innerHeight) return true
+    return [0.2, 0.5, 0.8].some(k => {
+        const hit = document.elementFromPoint(r.left + r.width * k, y)
+        return !hit || el.contains(hit) || !!hit.closest('dialog')
+    })
+}
+
 function draw(time = performance.now()) {
     ctx.clearRect(0, 0, innerWidth, innerHeight)
     const { r: red, g: green, b: blue, a: alpha } = cfg.color
@@ -893,6 +915,7 @@ function draw(time = performance.now()) {
         targets = [...document.querySelectorAll('.card, button, .snow-solid, .element-bg')]
         targetsAt = time
     }
+    const fade = Math.max(0, Math.min(1, (performance.now() - scrolledAt - 100) / 200))
     for (const el of targets) {
         if (el.closest('dialog')) continue
         if (!el.dataset.snowId) el.dataset.snowId = Math.random().toString(36).slice(2)
@@ -904,8 +927,11 @@ function draw(time = performance.now()) {
         if (cfg.piles) accumulate(pile)
         else pile.h.fill(0)
         pile.seed ??= Math.random() * 100
+        if (!fade || r.bottom < 0 || r.top > innerHeight + 60 || !visible(el, r)) continue
+        ctx.globalAlpha = fade
         drawPile(pile, r, Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, r.height / 2))
     }
+    ctx.globalAlpha = 1
 
     falling = falling.filter(f => f.y < innerHeight)
     ctx.beginPath()

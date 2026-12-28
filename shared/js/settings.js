@@ -515,6 +515,14 @@ const CONFIG = [
 
 	new Group('Прочее', [
 		themeRange('delay', 'Пауза перед следующим вопросом', '--answer-delay', 0.5, 10, 0.5, 's', 3),
+		new CheckboxSetting({
+			key: 'testHint',
+			label: 'Подсказка перед тестом',
+			defaultValue: true,
+			get: () => localStorage.getItem('testHint') !== 'off',
+			set: v => localStorage.setItem('testHint', v ? 'on' : 'off'),
+			reset: () => localStorage.removeItem('testHint')
+		}),
 		snowToggle
 	])
 ]

@@ -46,6 +46,7 @@ let allQuestions = []
 let baseQuestions = []
 let currentQuestion = null
 let wrongQuestions = []
+let mistakes = [] // для разбора в конце: {q, chosen, correct}
 let correctCount = 0
 let totalAnswered = 0
 let usingWrongPool = false
@@ -192,6 +193,85 @@ function updateWrongBtn() {
     wrongBtn.hidden = !(wrongQuestions.length && !isSingle)
 }
 
+function renderReview() {
+    const box = byId('review')
+    box.hidden = !mistakes.length
+    box.replaceChildren()
+    if (!mistakes.length) return
+
+    const line = (tag, text, className) => Object.assign(document.createElement(tag), { textContent: text, className })
+    box.append(line('h2', `Разбор ошибок (${mistakes.length})`, 'accent-color'))
+    for (const m of mistakes) {
+        const item = line('div', '', 'stack gap-sm element-bg regular-border review-item')
+        item.append(
+            line('p', m.q, 'wrap'),
+            line('p', 'Ваш ответ: ' + m.chosen, 'wrong-color wrap'),
+            line('p', 'Правильно: ' + m.correct, 'correct-color wrap')
+        )
+        box.append(item)
+    }
+}
+
+// ---------- Пауза перед следующим вопросом (удержание) ----------
+
+let nextAt = 0       // когда откроется следующий вопрос
+let pausedLeft = 0   // сколько оставалось в момент паузы
+let holdTimer = null
+
+function scheduleNext(ms) {
+    clearNextTimer()
+    nextAt = Date.now() + ms
+    nextQuestionTimeout = setTimeout(() => {
+        awaitingNext = false
+        loadNextFromPool()
+    }, ms)
+}
+
+function pauseNext() {
+    if (!awaitingNext || pausedLeft) return
+    pausedLeft = Math.max(1, nextAt - Date.now())
+    clearNextTimer()
+    const now = `scaleX(${new DOMMatrix(getComputedStyle(timerBar).transform).a})`
+    timerBar.style.transition = 'none'
+    timerBar.style.transform = now
+}
+
+function resumeNext() {
+    clearTimeout(holdTimer)
+    if (!pausedLeft) return
+    const ms = Math.max(600, pausedLeft)
+    pausedLeft = 0
+    if (!awaitingNext) return
+    timerBar.getBoundingClientRect()
+    timerBar.style.transition = `transform ${ms}ms linear`
+    timerBar.style.transform = 'scaleX(0)'
+    scheduleNext(ms)
+}
+
+const busy = target => !!document.querySelector('dialog[open]') || !!target.closest?.('button, a, input, select, textarea')
+
+addEventListener('pointerdown', e => {
+    if (!awaitingNext || e.button > 0 || busy(e.target)) return
+    holdTimer = setTimeout(pauseNext, 150)
+})
+addEventListener('pointerup', resumeNext)
+addEventListener('pointercancel', resumeNext) // палец начал прокручивать страницу
+addEventListener('blur', resumeNext)
+// долгое нажатие на телефоне не должно открывать меню
+addEventListener('contextmenu', e => { if (awaitingNext) e.preventDefault() })
+
+addEventListener('keydown', e => {
+    if (busy(e.target) || e.ctrlKey || e.altKey || e.metaKey) return
+    if (e.code === 'Space' && awaitingNext) {
+        e.preventDefault()
+        pauseNext()
+        return
+    }
+    const label = answersEl.querySelectorAll('label')[Number(e.key) - 1]
+    if (label && !e.repeat) pickAnswer(label.dataset.answer)
+})
+addEventListener('keyup', e => { if (e.code === 'Space') resumeNext() })
+
 function updateStats() {
     const pct = totalAnswered ? Math.round(correctCount / totalAnswered * 100) : 0
     const wrong = totalAnswered - correctCount
@@ -215,6 +295,8 @@ function resetCounters() {
     correctCount = 0
     totalAnswered = 0
     wrongQuestions = []
+    mistakes = []
+    renderReview()
     usingWrongPool = false
     awaitingNext = false
     updateWrongBtn()
@@ -228,12 +310,15 @@ function showFinished() {
     themeEl.textContent = ''
     answersEl.innerHTML = ''
     currentQuestion = null
+    byId('finishBtn').hidden = true
+    renderReview()
     updateSeedBadge()
     saveState()
 }
 
 function loadNextFromPool(skipSave) {
     resetTimerBar()
+    pausedLeft = 0
 
     if (!questionsPool.length && isInfinite() && !isSingle) {
         questionsPool = shuffle(usingWrongPool ? allQuestions : baseQuestions, rand)
@@ -242,6 +327,7 @@ function loadNextFromPool(skipSave) {
 
     const q = questionsPool.pop()
     currentQuestion = q
+    byId('finishBtn').hidden = isSingle
     themeEl.textContent = q.type || ''
     qEl.textContent = q.question
     renderAnswers(q)
@@ -276,6 +362,7 @@ function pickAnswer(chosen) {
         throwConfetti()
     } else {
         if (!wrongQuestions.some(w => w.id === q.id)) wrongQuestions.push(q)
+        mistakes.push({ q: q.question, chosen, correct: q.correct })
         updateWrongBtn()
     }
     updateStats()
@@ -285,11 +372,8 @@ function pickAnswer(chosen) {
     const delay = getAnswerDelayMs()
     startTimerBar(delay)
 
-    clearNextTimer()
-    nextQuestionTimeout = setTimeout(() => {
-        awaitingNext = false
-        loadNextFromPool()
-    }, delay)
+    pausedLeft = 0
+    scheduleNext(delay)
 }
 
 function restartTest() {
@@ -320,6 +404,8 @@ function restartWrong() {
     usingWrongPool = true
     awaitingNext = false
     wrongQuestions = []
+    mistakes = []
+    renderReview()
     updateWrongBtn()
 
     questionsPool = buildPool(allQuestions, totalCount)
@@ -338,6 +424,7 @@ function saveState() {
         totalAnswered,
         usingWrongPool,
         awaitingNext,
+        mistakes,
         questionsPoolIds: questionsPool.map(q => q.id),
         wrongQuestionIds: wrongQuestions.map(q => q.id),
         currentQuestionId: currentQuestion ? currentQuestion.id : null,
@@ -358,6 +445,7 @@ function restoreState() {
     totalAnswered = state.totalAnswered
     usingWrongPool = !!state.usingWrongPool
     awaitingNext = !!state.awaitingNext
+    mistakes = state.mistakes || []
 
     questionsPool = resolveIds(state.questionsPoolIds)
     wrongQuestions = resolveIds(state.wrongQuestionIds)
@@ -379,8 +467,10 @@ function restoreState() {
         themeEl.textContent = currentQuestion.type || ''
         qEl.textContent = currentQuestion.question
         renderAnswers(currentQuestion)
+        byId('finishBtn').hidden = false
     } else {
         qEl.textContent = UI.FINISHED
+        renderReview()
     }
 
     updateSeedBadge()
@@ -438,7 +528,7 @@ function startExam(reload) {
     tick()
 }
 
-function endExam() {
+function finishTest(title) {
     expired = true
     clearNextTimer()
     awaitingNext = false
@@ -447,15 +537,42 @@ function endExam() {
 
     const total = isInfinite() ? totalAnswered : totalCount
     showFinished()
-    qEl.textContent = UI.TIME_UP
+    qEl.textContent = title
     resultEl.textContent = `Итог: ${correctCount} из ${total}, без ответа: ${total - totalAnswered}`
+}
+
+const endExam = () => finishTest(UI.TIME_UP)
+
+// ---------- Подсказка перед тестом ----------
+
+function showHint() {
+    if (localStorage.getItem('testHint') === 'off') return Promise.resolve()
+
+    const dialog = document.createElement('dialog')
+    dialog.className = 'test-hint container-bg regular-color regular-border'
+    dialog.innerHTML = `
+        <p>Удерживайте палец, мышь или пробел, чтобы остановить переход к следующему вопросу.</p>
+        <p class="muted-color">Клавиши 1–5 выбирают ответ. Длительность паузы: Настройки > Прочее.</p>
+        <button type="button">Понятно</button>
+        <button type="button" class="secondary" data-never>Больше не показывать</button>`
+    dialog.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+        if ('never' in btn.dataset) localStorage.setItem('testHint', 'off')
+        dialog.close()
+    }))
+    document.body.append(dialog)
+    dialog.showModal()
+    return new Promise(done => dialog.addEventListener('close', () => { dialog.remove(); done() }))
 }
 
 // ---------- Инициализация ----------
 
+byId('finishBtn').addEventListener('click', () => {
+    if (confirm('Завершить тест и перейти к разбору ошибок?')) finishTest(UI.FINISHED)
+})
 byId('restartBtn').addEventListener('click', restartTest)
 byId('wrongBtn').addEventListener('click', restartWrong)
 byId('quitBtn').addEventListener('click', () => {
+    if (totalAnswered && currentQuestion && !confirm('Выйти из теста? Прогресс не сохранится.')) return
     location.href = '../subject/?id=' + id
 })
 
@@ -475,6 +592,7 @@ new QuestionModule(id, { basePath: PATHS.JSON_REL }).load()
         questionsPool = buildPool(baseQuestions, totalCount)
         updateStats()
         loadNextFromPool()
-        startExam(false)
+        // время экзамена пойдёт после того, как закроют подсказку
+        showHint().then(() => startExam(false))
     })
     .catch(err => console.error('Ошибка:', err))

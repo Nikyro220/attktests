@@ -57,3 +57,28 @@ progress::-moz-progress-bar {
 #examTimer.low {
     color: var(--wrong-text-color);
 }
+/* при удержании на телефоне не выделяем текст */
+main {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.review-item {
+    padding: 12px;
+    text-align: left;
+}
+
+.test-hint {
+    max-width: min(420px, 90vw);
+    padding: 20px;
+    border-radius: 6px;
+}
+
+.test-hint > * + * {
+    margin-top: 12px;
+}
+
+.test-hint button {
+    width: 100%;
+}
