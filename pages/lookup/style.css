@@ -1,0 +1,91 @@
+.lookup {
+    height: 100vh;
+    height: 100dvh;
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 1em;
+    box-sizing: border-box;
+}
+
+#searchInput {
+    width: 100%;
+    padding: 0.75em 1em;
+    box-sizing: border-box;
+    border-radius: var(--radius);
+    color: var(--text-color);
+    font-family: inherit;
+    font-size: 1em;
+}
+
+#searchInput:focus {
+    border-color: var(--accent-color);
+    outline: none;
+}
+
+#searchInput::placeholder {
+    color: var(--text-muted-color);
+}
+
+#statsLine {
+    text-align: right;
+    min-height: 1em;
+}
+
+.settings {
+    padding: 0.6em 0.8em;
+    border-radius: var(--radius);
+}
+
+.settings summary {
+    user-select: none;
+}
+
+.settings-body {
+    padding-top: 0.8em;
+}
+
+.list {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.list::-webkit-scrollbar {
+    width: 4px;
+}
+
+.list::-webkit-scrollbar-thumb {
+    background-color: var(--border-color);
+    border-radius: var(--radius);
+}
+
+.result {
+    padding: 1em 1.2em;
+    flex-shrink: 0;
+}
+
+.answer {
+    padding: 0.4em 0.75em;
+    border-radius: var(--radius);
+    line-height: 1.4;
+}
+
+mark {
+    background-color: color-mix(in srgb, var(--accent-color) 35%, transparent);
+    color: inherit;
+    border-radius: var(--radius);
+}
+body:has(.lookup) {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    margin: 0;
+}
+
+.lookup {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    height: auto;
+}

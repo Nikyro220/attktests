@@ -1,0 +1,176 @@
+html, body {
+    min-height: 100%;
+    margin: 0;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+}
+
+input,
+select,
+textarea,
+button {
+    font-family: inherit;
+    font-size: inherit;
+}
+
+body {
+    font-size: var(--base-font-size);
+    line-height: var(--line-height, normal);
+}
+
+header {
+    padding: 0.5em 1em;
+    box-sizing: border-box;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+}
+
+h1, h2, h3, p {
+    margin: 0;
+}
+
+h1 {
+    font-size: var(--h1-size);
+    color: var(--accent-color);
+}
+
+h2 {
+    font-size: var(--h2-size);
+    color: var(--accent-color);
+}
+
+footer {
+    background: transparent;
+    font-size: var(--small-font-size);
+}
+
+button {
+    width: 100%;
+    padding: 0.7em 1.5em;
+    border: none;
+    border-radius: var(--radius);
+    font-family: inherit;
+    font-size: 1em;
+    font-weight: 500;
+    cursor: pointer;
+    background-color: var(--button-accent-color);
+    color: var(--button-text-color);
+    transition: background-color 0.2s ease;
+}
+
+button:hover {
+    background-color: var(--button-accent-hover-color);
+}
+
+button.secondary,
+.header-btn,
+.reset-btn {
+    background-color: var(--element-color);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+}
+
+button.secondary:hover,
+.header-btn:hover,
+.reset-btn:hover {
+    background-color: var(--element-hover-color);
+}
+
+input[type="number"],
+select {
+    background-color: var(--element-color);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    padding: 0.6em;
+    border-radius: var(--radius);
+    font-family: inherit;
+    cursor: pointer;
+}
+
+input[type="number"] {
+    width: 80px;
+}
+
+input[type="checkbox"] {
+    accent-color: var(--accent-color);
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+}
+
+.header-btn,
+.reset-btn {
+    width: auto;
+    font-size: var(--small-font-size);
+}
+
+.header-btn {
+    padding: 0.4em 1em;
+}
+
+.reset-btn {
+    padding: 0.3em 0.8em;
+}
+
+header.row {
+    width: 100%;
+    max-width: calc(var(--card-width, 600px) + 2em); 
+    margin: 0 auto;
+    padding: 2.2em 1em 0;         
+    flex-wrap: wrap;
+}
+
+body:has(.lookup) header.row {
+    max-width: 700px;
+}
+
+header.row .header-btn {
+    width: 100%;
+    padding: 0.7em 1.5em;
+}
+
+main.grid {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+main.grid > .card {
+    justify-self: center;
+}
+
+.card {
+    max-width: var(--card-width, 600px);
+}
+
+button, select, input:not([type="checkbox"], [type="range"]),
+.card, #answers label, .st-chip, .st-preview {
+    border-radius: var(--radius, 2px);
+}
+
+.no-anim-buttons button {
+    transition: none !important;
+}
+
+.no-anim-arrow .st-arrow {
+    transition: none !important;
+}
+
+.no-anim-timer #timerBar {
+    display: none;
+}
+
+.no-anim-buttons button:hover {
+    background-color: var(--button-accent-color);
+}
+
+.no-anim-buttons button.secondary:hover,
+.no-anim-buttons .header-btn:hover {
+    background-color: var(--element-color);
+}

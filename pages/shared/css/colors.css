@@ -1,0 +1,43 @@
+:root {
+    --radius: 2px;
+    --small-font-size: 0.95em;
+    --base-font-size: 1em;
+    --h1-size: 1.8em;
+    --h2-size: 1.3em;
+
+    --accent-color: #8a7ad6;
+    --text-color: color-mix(in oklab, var(--accent-color) 12%, #e0e0e8);
+
+    --bg-color: #1f1f26;
+    --element-color: #25252d;
+    --element-hover-color: #2a2a33;
+    --container-color: #2c2c35;
+    --modal-color: #2c2c35;
+    --border-color: #3a3a45;
+    --text-muted-color: #b1b1bb;
+
+    --button-color: color-mix(in oklab, var(--accent-color) 80%, black);
+    --button-hover-color: color-mix(in oklab, var(--button-color) 85%, white);
+    --button-accent-color: color-mix(in oklab, var(--accent-color) 70%, black);
+    --button-accent-hover-color: color-mix(in oklab, var(--button-accent-color) 85%, white);
+
+    --button-text-color: #fff;
+    --badge-color: #80808059;
+    --shadow-color: #00000080;
+
+    --correct-color: #4ec168;
+    --wrong-color: #de2b2b;
+    --unsure-color: #ff9e00;
+
+    --correct-bg-color: color-mix(in oklab, var(--correct-color) var(--state-mix, 50%), var(--container-color));
+    --correct-border-color: color-mix(in oklab, var(--correct-color) 75%, var(--container-color));
+    --correct-text-color: color-mix(in oklab, var(--correct-color) 20%, var(--state-text, white));
+
+    --wrong-bg-color: color-mix(in oklab, var(--wrong-color) var(--state-mix, 50%), var(--container-color));
+    --wrong-border-color: color-mix(in oklab, var(--wrong-color) 75%, var(--container-color));
+    --wrong-text-color: color-mix(in oklab, var(--wrong-color) 20%, var(--state-text, white));
+
+    --unsure-bg-color: color-mix(in oklab, var(--unsure-color) var(--state-mix, 50%), var(--container-color));
+    --unsure-border-color: color-mix(in oklab, var(--unsure-color) 75%, var(--container-color));
+    --unsure-text-color: color-mix(in oklab, var(--unsure-color) 20%, var(--state-text, white));
+}

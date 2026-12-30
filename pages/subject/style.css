@@ -1,0 +1,27 @@
+#subjects {
+    max-height: 50vh;
+    overflow-y: auto;
+}
+
+#customCount[hidden],
+#customTime[hidden],
+#customTimeHint[hidden] {
+    display: none;
+}
+
+.custom-time {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.custom-time.invalid {
+    border-color: var(--wrong-color);
+}
+
+#customTimeHint.error {
+    color: var(--wrong-text-color);
+}
+
+#customTimeHint {
+    font-size: var(--small-font-size);
+}

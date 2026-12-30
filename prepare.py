@@ -1,8 +1,8 @@
 import json
 import openpyxl
 
-RAW_DIR = "src/raw"
-OUT = "src/json/PM04RO04.json"
+RAW_DIR = "pages/src/raw"
+OUT = "pages/src/json/PM04RO04.json"
 
 FILES = [
     "132 группа РО 4.1 75 вопросов.xlsx",

@@ -1,0 +1,21 @@
+.stats-card {
+    width: min(100%, 760px);
+}
+
+.stat-item {
+    padding: 8px;
+    border-radius: var(--radius);
+}
+
+.pct-bar {
+    height: 6px;
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: rgba(127, 127, 127, 0.25);
+}
+
+.pct-bar > i {
+    display: block;
+    height: 100%;
+}
+

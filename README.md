@@ -13,15 +13,22 @@
 
 | Путь | Что внутри |
 |---|---|
-| `index.html` | главная страница |
-| `subject/` | выбор параметров теста |
-| `test/` | прохождение теста |
-| `lookup/` | просмотр ответов |
-| `stats/` | статистика |
-| `shared/` | общие стили, скрипты, шрифты и темы |
-| `src/raw/` | исходные файлы с вопросами |
-| `src/json/` | вопросы в формате, который читает сайт |
-| `prepare.py` | сборка JSON из таблиц |
+| `pages/` | всё, что деплоится на сайт |
+| `pages/index.html` | главная страница |
+| `pages/subject/` | выбор параметров теста |
+| `pages/test/` | прохождение теста |
+| `pages/lookup/` | просмотр ответов |
+| `pages/stats/` | статистика |
+| `pages/shared/` | общие стили, скрипты, шрифты и темы |
+| `pages/src/raw/` | исходные файлы с вопросами |
+| `pages/src/json/` | вопросы в формате, который читает сайт |
+| `prepare.py` | сборка JSON из таблиц (пишет в `pages/src/json/`) |
+| `deploy`, `deploy.cmd` | деплой в Cloudflare Pages |
+
+## Деплой
+
+В папке проекта выполните `deploy` (Windows: `deploy` или `.\deploy`, Linux/macOS: `./deploy`).
+Скрипт поднимает номер билда, записывает время, заливает `./pages/` через `wrangler pages deploy` и при ошибке возвращает прежний номер.
 
 ## Authors
 [Liirios](https://github.com/liirios), [Nikyro](https://github.com/Nikyro220).
