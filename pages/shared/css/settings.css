@@ -18,7 +18,7 @@
 }
 
 .st-dialog::backdrop {
-    background: rgb(0 0 0 / 0.6);
+    background: rgb(0 0 0 / var(--dim, 60%));
 }
 
 .st-head,
@@ -28,6 +28,13 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.8em;
+}
+
+.st-head-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.4em;
 }
 
 .st-body {
@@ -377,4 +384,60 @@
     align-items: center;
     gap: 0.5em;
     margin: 0.8em 0;
+}
+
+.st-themes input {
+    background: var(--element-color);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius, 2px);
+    padding: 0.6em;
+}
+
+.st-theme-list {
+    max-height: 40vh;
+    overflow-y: auto;
+}
+
+.st-theme-list button {
+    display: block;
+    width: 100%;
+    text-align: left;
+    margin: 0.2em 0;
+}
+
+.st-theme-list button.active {
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+}
+
+.st-themes button[data-id=""].active {
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+}
+
+.st-theme-list .st-sec {
+    border: 0;
+    padding: 0.4em 0;
+}
+
+.st-theme-list .st-sec .st-sec {
+    padding-left: 0.8em;
+}
+
+.st-theme-list p {
+    margin: 0.3em 0;
+    padding-left: 0.8em;
+}
+
+.st-theme-list .st-theme-own {
+    display: flex;
+    flex-direction: row;
+    gap: 0.3em;
+}
+
+.st-theme-own button:last-child {
+    width: auto;
+    flex: none;
+    text-align: center;
 }

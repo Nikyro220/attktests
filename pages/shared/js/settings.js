@@ -321,31 +321,29 @@ function themeRange(key, label, cssName, min, max, step, unit = '', defaultValue
 }
 
 function colorVar(key, label, cssVar) {
-	return new ColorSetting({
+	const setting = new ColorSetting({
 		key,
 		label,
 		changed() {
-			return key in themeStore.read()
+			if (themeStore.read().theme !== 'temp') return false
+			const temp = tempStore.read()
+			const short = shortName(cssVar)
+			return temp.colors?.[short] !== temp.base?.[short]
 		},
 		rgba() {
-			const stored = themeStore.read()[key]
-			return stored ?? computedVarRgba(cssVar)
+			return computedVarRgba(cssVar)
 		},
 		applyRgba(c) {
-			const stored = themeStore.read()
-			stored[key] = c
-			themeStore.write(stored)
-			root.style.setProperty(cssVar, `rgba(${c.r}, ${c.g}, ${c.b}, ${c.a})`)
-			syncActiveCustom()
+			editColor(cssVar, rgbaToHex(c))
 		},
 		reset() {
-			const stored = themeStore.read()
-			delete stored[key]
-			themeStore.write(stored)
-			root.style.removeProperty(cssVar)
-			syncActiveCustom()
+			if (themeStore.read().theme !== 'temp') return
+			const original = tempStore.read().base?.[shortName(cssVar)]
+			if (original) editColor(cssVar, original)
 		}
 	})
+	setting.cssVar = cssVar
+	return setting
 }
 
 const THEME_VARS = {
@@ -364,9 +362,117 @@ document.head.appendChild(themeStyle)
 
 function themeCss({type, colors}) {
 	const vars = Object.entries(THEME_VARS).map(([k, v]) => `${v}: ${colors[k]};`)
-	vars.push(`--modal-color: ${colors.container};`, `color-scheme: ${type};`)
+	vars.push(`--modal-color: ${colors.modal ?? colors.container};`, `color-scheme: ${type};`)
+	if (colors.buttonText) vars.push(`--button-text-color: ${colors.buttonText};`)
 	if (type === 'light') vars.push('--state-mix: 30%;', '--state-text: var(--text-color);')
 	return `:root { ${vars.join(' ')} }`
+}
+
+// ---------- Временная и свои темы ----------
+// Формат как у пресетов: {name, type, colors}. Временная хранит ещё base: цвета до ручных правок.
+const tempStore = {
+	read: () => Storage.json('tempTheme_v1', {}),
+	write: theme => Storage.set('tempTheme_v1', JSON.stringify(theme))
+}
+
+const customStore = {
+	read: () => Storage.json('customThemes_v1', {}),
+	write: all => Storage.set('customThemes_v1', JSON.stringify(all))
+}
+
+const ALL_VARS = () => ({...THEME_VARS, modal: '--modal-color', buttonText: '--button-text-color'})
+const shortName = cssVar => Object.entries(ALL_VARS()).find(([, v]) => v === cssVar)[0]
+const snapshotColors = () => Object.fromEntries(Object.entries(ALL_VARS()).map(([k, v]) => [k, rgbaToHex(computedVarRgba(v))]))
+
+function themeType(colors) {
+	const {r, g, b} = hexToRgb(colors.bg)
+	return (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5 ? 'dark' : 'light'
+}
+
+const customType = theme => theme.type ?? themeType(theme.colors)
+
+function clearOverrides() {
+	const stored = themeStore.read()
+	COLOR_KEYS.forEach(k => delete stored[k])
+	themeStore.write(stored)
+	Object.values(ALL_VARS()).forEach(v => root.style.removeProperty(v))
+}
+
+function showCss(css) {
+	Storage.set(STORAGE_KEYS.THEME_CSS, css)
+	themeStyle.textContent = css
+}
+
+// Любая ручная правка цвета переключает на временную тему и сохраняется в ней
+function editColor(cssVar, hex) {
+	let temp = tempStore.read()
+	if (themeStore.read().theme !== 'temp' || !temp.colors) {
+		const colors = snapshotColors()
+		temp = {type: themeType(colors), colors, base: {...colors}}
+	}
+	temp.colors[shortName(cssVar)] = hex
+	temp.type = themeType(temp.colors)
+	tempStore.write(temp)
+	clearOverrides()
+	const stored = themeStore.read()
+	stored.theme = 'temp'
+	themeStore.write(stored)
+	showCss(themeCss(temp))
+}
+
+function localTheme(id) {
+	if (id === 'temp') return tempStore.read().colors ? tempStore.read() : null
+	const theme = customStore.read()[id.slice(7)]
+	return theme ? {...theme, type: customType(theme)} : null
+}
+
+function saveCustomTheme(name, type) {
+	const all = customStore.read()
+	let unique = name
+	for (let i = 2; Object.values(all).some(t => t.name === unique); i++) unique = `${name} (${i})`
+	const id = 'c' + Date.now().toString(36)
+	all[id] = {name: unique, type, colors: snapshotColors()}
+	customStore.write(all)
+	return 'custom:' + id
+}
+
+function openSaveDialog(onSaved) {
+	const dialog = document.createElement('dialog')
+	dialog.className = 'st-dialog'
+	dialog.innerHTML = `
+		<div class="st-head"><h2 class="accent-color">Сохранить тему</h2></div>
+		<div class="st-row st-themes">
+			<input type="text" maxlength="40" placeholder="Название темы">
+			<select>
+				<option value="dark">Тёмная</option>
+				<option value="light">Светлая</option>
+			</select>
+		</div>
+		<div class="st-foot" style="margin-top:1em">
+			<button type="button" class="st-small secondary" data-cancel>Отмена</button>
+			<button type="button" class="st-small" data-ok disabled>Сохранить</button>
+		</div>`
+	const name = dialog.querySelector('input')
+	const type = dialog.querySelector('select')
+	const ok = dialog.querySelector('[data-ok]')
+	type.value = themeType(snapshotColors())
+	const save = () => {
+		if (!name.value.trim()) return
+		const id = saveCustomTheme(name.value.trim(), type.value)
+		dialog.close()
+		onSaved(id)
+	}
+	name.addEventListener('input', () => { ok.disabled = !name.value.trim() })
+	name.addEventListener('keydown', e => {
+		if (e.key !== 'Enter') return
+		e.preventDefault()
+		save()
+	})
+	ok.addEventListener('click', save)
+	dialog.querySelector('[data-cancel]').addEventListener('click', () => dialog.close())
+	dialog.addEventListener('close', () => dialog.remove())
+	document.body.appendChild(dialog)
+	dialog.showModal()
 }
 
 function clearTheme() {
@@ -382,22 +488,36 @@ async function applyTheme(id) {
 		clearTheme()
 		return refresh()
 	}
-	const res = await fetch(`/shared/themes/${id}.json`)
-	if (!res.ok) return
-	const css = themeCss(await res.json())
+	// id записывается сразу, чтобы список не откатывался, пока тема загружается
+	const pending = themeStore.read()
+	const previous = pending.theme
+	pending.theme = id
+	themeStore.write(pending)
+	let data = null
+	if (id === 'temp' || id.startsWith('custom:')) data = localTheme(id)
+	else {
+		const res = await fetch(`/shared/themes/${id}.json`).catch(() => null)
+		data = res?.ok ? await res.json() : null
+	}
+	// пока грузили, уже могли выбрать другую тему
+	if (themeStore.read().theme !== id) return
+	if (!data) {
+		const stored = themeStore.read()
+		if (previous) stored.theme = previous
+		else delete stored.theme
+		themeStore.write(stored)
+		return refresh()
+	}
+	const css = themeCss(data)
 
-	COLOR_KEYS.forEach(k => allSettings().find(s => s.key === k)?.clear())
-	const stored = themeStore.read()
-	stored.theme = id
-	themeStore.write(stored)
-	Storage.set(STORAGE_KEYS.THEME_CSS, css)
-	themeStyle.textContent = css
+	clearOverrides()
+	showCss(css)
 	refresh()
 }
 
 const themeSetting = new Setting({
 	key: 'theme',
-	label: 'Пресет',
+	label: 'Тема',
 	type: 'select',
 	get: () => themeStore.read().theme || '',
 	set: applyTheme,
@@ -554,6 +674,7 @@ const CONFIG = [
 	new Group('Анимации', animationSettings.filter(s => s !== snowToggle), {reset: resetAnimations}),
 
 	new Group('Прочее', [
+		themeRange('dim', 'Затемнение фона', '--dim', 0, 90, 5, '%', 60),
 		themeRange('delay', 'Пауза перед следующим вопросом', '--answer-delay', 0.5, 10, 0.5, 's', 3),
 		new CheckboxSetting({
 			key: 'testHint',
@@ -905,6 +1026,230 @@ function buildColorField(setting) {
 	return wrap
 }
 
+// Нечёткий поиск: буквы запроса идут в названии по порядку. Чем кучнее и ближе к началу слов, тем выше.
+function fuzzyScore(query, name) {
+	const q = query.toLowerCase().replace(/\s+/g, '')
+	const n = name.toLowerCase()
+	let score = 0
+	let prev = -1
+	for (const ch of q) {
+		const i = n.indexOf(ch, prev + 1)
+		if (i < 0) return null
+		if (i === prev + 1) score += 3
+		if (i === 0 || n[i - 1] === ' ' || n[i - 1] === '-') score += 2
+		score -= (i - prev - 1) * 0.1
+		prev = i
+	}
+	return score - n.length * 0.01
+}
+
+// Выбор темы прямо в разделе «Цвета»: кнопка раскрывает поиск и список.
+// Тема применяется сразу при выборе, в том числе стрелками. Есть value и событие input, как у обычного поля.
+function buildThemePicker() {
+	const wrap = document.createElement('details')
+	wrap.className = 'st-sec st-themes'
+	const toggle = document.createElement('summary')
+	const panel = document.createElement('div')
+	const search = document.createElement('input')
+	search.type = 'text'
+	search.placeholder = 'Поиск…'
+	search.spellcheck = false
+	search.autocomplete = 'off'
+	const box = document.createElement('div')
+	box.className = 'st-theme-list'
+	const base = smallButton('По умолчанию', () => pick(''))
+	base.dataset.id = ''
+	panel.append(search, base, box)
+	wrap.append(toggle, panel)
+	animateSection(wrap)
+
+	wrap.addEventListener('toggle', () => {
+		if (!wrap.open) return
+		open = new Set(groupsOf(value))
+		search.value = ''
+		selected = value
+		render()
+		box.querySelector('button.active')?.scrollIntoView({block: 'nearest'})
+	})
+
+	let list = []
+	let value = ''
+	let selected = ''
+	let open = new Set()
+
+	const customs = () => Object.entries(customStore.read()).map(([id, t]) => ({id: 'custom:' + id, name: t.name, type: customType(t)}))
+	const nameOf = id => {
+		if (!id) return 'стандартная'
+		if (id === 'temp') return 'временная'
+		return [...list, ...customs()].find(t => t.id === id)?.name ?? id
+	}
+	const label = () => { toggle.textContent = 'Тема: ' + nameOf(value) }
+
+	const pick = id => {
+		selected = id
+		mark()
+		if (id === value) return
+		value = id
+		label()
+		wrap.dispatchEvent(new Event('input'))
+	}
+
+	// все кнопки по порядку, включая те, что в свёрнутых группах
+	const items = () => [base, ...box.querySelectorAll('button[data-id]')]
+
+	// какие группы раскрыть, чтобы была видна выбранная тема
+	const groupsOf = id => {
+		if (id === 'temp') return ['Кастомные']
+		const own = customs().find(t => t.id === id)
+		if (own) return ['Кастомные', 'custom-' + own.type]
+		return [list.find(t => t.id === id)?.group]
+	}
+	const mark = () => panel.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.id === selected))
+
+	const item = t => {
+		const btn = smallButton(t.name, () => pick(t.id))
+		btn.dataset.id = t.id
+		if (!t.id.startsWith('custom:')) return btn
+
+		// у своих тем рядом кнопка удаления
+		const row = document.createElement('div')
+		row.className = 'st-theme-own'
+		const del = smallButton('✕', () => remove(t))
+		del.title = 'Удалить тему'
+		del.setAttribute('aria-label', 'Удалить тему ' + t.name)
+		row.append(btn, del)
+		return row
+	}
+
+	const remove = t => {
+		if (!confirm(`Удалить тему «${t.name}»?`)) return
+		const all = customStore.read()
+		delete all[t.id.slice(7)]
+		customStore.write(all)
+		if (value === t.id) pick('') // удалили активную: возвращаемся к стандартной
+		const scroll = box.scrollTop
+		render()
+		box.scrollTop = scroll
+	}
+
+	const render = () => {
+		const query = search.value.trim()
+		if (query) {
+			const found = [...customs(), ...list]
+				.map(t => ({t, score: fuzzyScore(query, t.name)}))
+				.filter(x => x.score !== null)
+				.sort((a, b) => b.score - a.score)
+			box.replaceChildren(...found.map(x => item(x.t)))
+			if (!found.length) box.textContent = 'Ничего не найдено'
+		} else {
+			const section = (key, title, ...children) => {
+				const det = document.createElement('details')
+				det.className = 'st-sec'
+				det.open = open.has(key)
+				const head = document.createElement('summary')
+				head.textContent = title
+				det.append(head, ...children)
+				det.addEventListener('toggle', () => det.open ? open.add(key) : open.delete(key))
+				animateSection(det)
+				return det
+			}
+			const empty = () => Object.assign(document.createElement('p'), {className: 'muted-color', textContent: 'Пусто'})
+			// пока ручных правок нет, кнопка не выбирает тему, а раскрывает «Пусто»
+			let temp = [item({id: 'temp', name: 'Временная тема'})]
+			if (!tempStore.read().colors) {
+				const note = empty()
+				note.hidden = true
+				const btn = smallButton('Временная тема', () => { note.hidden = !note.hidden })
+				btn.dataset.empty = ''
+				temp = [btn, note]
+			}
+			const own = type => {
+				const found = customs().filter(t => t.type === type)
+				return found.length ? found.map(item) : [empty()]
+			}
+			box.replaceChildren(
+				section('Кастомные', 'Кастомные', ...temp,
+					section('custom-dark', 'Тёмные', ...own('dark')),
+					section('custom-light', 'Светлые', ...own('light'))),
+				...['Тёмные', 'Светлые', 'Контрастные'].map(title =>
+					section(title, title, ...list.filter(t => t.group === title).map(item)))
+			)
+		}
+		mark()
+	}
+
+	// на краю группы первое нажатие остаётся на месте, повторное переходит в соседнюю
+	let edge = ''
+
+	const step = (dir, repeat) => {
+		const all = items()
+		const i = all.findIndex(b => b.dataset.id === selected)
+		const current = all[i]
+		const next = all[i < 0 ? 0 : clamp(i + dir, 0, all.length - 1)]
+		if (next === current) return
+
+		const from = current?.closest('.st-theme-list details')
+		const to = next.closest('.st-theme-list details')
+		if (from && to && from !== to) {
+			const key = selected + dir
+			if (edge !== key || repeat) {
+				edge = key
+				return
+			}
+		}
+		// раскрываем группы новой темы и сворачиваем те, из которых вышли
+		for (let d = from; d; d = d.parentElement.closest('.st-theme-list details')) if (!d.contains(next)) d.open = false
+		for (let d = to; d; d = d.parentElement.closest('.st-theme-list details')) d.open = true
+		select(next)
+	}
+
+	const select = btn => {
+		edge = ''
+		if (!btn) return
+		if (document.activeElement !== search && panel.contains(document.activeElement)) btn.focus({preventScroll: true})
+		pick(btn.dataset.id)
+		btn.scrollIntoView({block: 'nearest'})
+	}
+
+	search.addEventListener('input', e => {
+		e.stopPropagation() // ввод в поиске не должен считаться выбором темы
+		render()
+		box.scrollTop = 0
+	})
+
+	panel.addEventListener('keydown', e => {
+		const all = items()
+		const i = all.findIndex(b => b.dataset.id === selected)
+		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+			e.preventDefault()
+			step(e.key === 'ArrowDown' ? 1 : -1, e.repeat)
+		} else if (e.key === 'Enter' && e.target === search && search.value.trim()) {
+			e.preventDefault()
+			select(items()[1]) // первый найденный, а не «По умолчанию»
+		}
+	})
+
+	Object.defineProperty(wrap, 'value', {
+		get: () => value,
+		set: v => {
+			if (v === value) return
+			value = selected = v
+			label()
+			if (wrap.open) render()
+		}
+	})
+
+	fetch('/shared/themes/index.json')
+		.then(r => r.json())
+		.then(data => {
+			list = data
+			label()
+		})
+		.catch(err => console.error('Темы не загрузились:', err))
+	label()
+	return wrap
+}
+
 function buildField(setting) {
 	if (setting instanceof ColorSetting) return buildColorField(setting)
 
@@ -929,21 +1274,12 @@ function buildField(setting) {
 		setting.options.forEach(o => input.add(new Option(o.label, o.id)))
 		row.append(setting.label, input)
 	} else if (setting.type === 'select') {
-		input = document.createElement('select')
-		input.add(new Option('По умолчанию', ''))
-		fetch('/shared/themes/index.json')
-			.then(res => res.json())
-			.then(list => {
-				;['Тёмные', 'Светлые', 'Контрастные'].forEach(title => {
-					const group = document.createElement('optgroup')
-					group.label = title
-					list.filter(t => t.group === title).forEach(t => group.append(new Option(t.name, t.id)))
-					input.append(group)
-				})
-				refresh()
-			})
-			.catch(err => console.error('Темы не загрузились:', err))
-		row.append(setting.label, input)
+		input = buildThemePicker()
+		const save = smallButton('Сохранить тему', () => openSaveDialog(id => {
+			setting.write(id)
+			refresh()
+		}))
+		row.append(input, save)
 	} else {
 		const head = document.createElement('div')
 		head.className = 'st-label'
@@ -1013,7 +1349,6 @@ function refresh() {
 	if (snowSection) snowSection.style.display = animEnabled('snow') || document.body.hasAttribute('data-sandbox') ? '' : 'none'
 	updateSnowVisibility()
 
-	if (themePanelSync) themePanelSync()
 	controls.forEach(c => {
 		const {setting, input, output, resetBtn, numInput, unitEl, sync} = c
 		const value = setting.read()
@@ -1069,7 +1404,7 @@ function animateSection(det) {
 }
 
 // ---------- Экспорт и импорт ----------
-// Тема: только цвета (и сброс пресета). Настройки: всё остальное, что отличается от значений по умолчанию.
+// Цвета и пресет не экспортируются. Настройки: всё остальное, что отличается от значений по умолчанию.
 
 function downloadJson(obj, name) {
 	const url = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], {type: 'application/json'}))
@@ -1095,212 +1430,6 @@ const isRgba = c => !!c && typeof c === 'object'
 	&& ['r', 'g', 'b'].every(k => Number.isFinite(c[k]) && c[k] >= 0 && c[k] <= 255)
 	&& Number.isFinite(c.a) && c.a >= 0 && c.a <= 1
 
-// ---------- Темы: пресеты и пользовательские ----------
-// Режим и активная тема хранятся в settings_v2 (mode, theme, custom).
-// Пользовательские темы хранятся отдельно, в customThemes_v1: { id: { name, colors } }.
-// Цвета в файлах и пользовательских темах — короткие ключи и hex, как в пресетах сайта.
-
-const CUSTOM_KEY = 'customThemes_v1'
-const HEX_RE = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i
-
-const THEME_KEYS = {
-	bg: 'bgColor', container: 'containerColor', element: 'elementColor', elementHover: 'elementHoverColor',
-	border: 'borderColor', text: 'textColor', muted: 'mutedColor', accent: 'accent', button: 'buttonColor',
-	correct: 'correctColor', wrong: 'wrongColor', unsure: 'unsureColor'
-}
-
-const customStore = {
-	read: () => Storage.json(CUSTOM_KEY, {}),
-	write: obj => Storage.set(CUSTOM_KEY, JSON.stringify(obj))
-}
-
-let applyingTheme = false
-let presetList = null
-let themePanelRender = null
-let themePanelSync = null
-
-async function loadPresetList() {
-	if (!presetList) presetList = await fetch('/shared/themes/index.json').then(r => r.json()).catch(() => [])
-	return presetList
-}
-
-const presetName = id => presetList?.find(t => t.id === id)?.name ?? id ?? 'Моя тема'
-
-function currentColorsHex() {
-	const out = {}
-	for (const [short, key] of Object.entries(THEME_KEYS)) {
-		const c = allSettings().find(s => s.key === key).rgba()
-		out[short] = c.a < 1 ? rgbaToHex(c) : rgbToHex(c)
-	}
-	return out
-}
-
-function themeType(colors) {
-	const {r, g, b} = hexToRgb(colors.bg.slice(0, 7))
-	return (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5 ? 'dark' : 'light'
-}
-
-function applyColorsHex(colors) {
-	COLOR_KEYS.forEach(k => allSettings().find(s => s.key === k)?.clear())
-	for (const [short, hex] of Object.entries(colors)) {
-		const key = THEME_KEYS[short]
-		if (!key) continue
-		const a = hex.length === 9 ? Math.round(parseInt(hex.slice(7), 16) / 255 * 100) / 100 : 1
-		allSettings().find(s => s.key === key).writeRgba({...hexToRgb(hex.slice(0, 7)), a})
-	}
-}
-
-// Любое изменение цвета в режиме пользовательской темы сохраняется в неё.
-function syncActiveCustom() {
-	if (applyingTheme) return
-	const st = themeStore.read()
-	if (st.mode !== 'custom') return
-	const all = customStore.read()
-	if (!all[st.custom]) return
-	all[st.custom].colors = currentColorsHex()
-	customStore.write(all)
-}
-
-function createCustom(name, colors) {
-	const all = customStore.read()
-	let n = name
-	for (let i = 2; Object.values(all).some(t => t.name === n); i++) n = `${name} (${i})`
-	const id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
-	all[id] = {name: n, colors}
-	customStore.write(all)
-	return id
-}
-
-function applyPreset(id) {
-	const st = themeStore.read()
-	st.mode = 'preset'
-	delete st.custom
-	themeStore.write(st)
-	applyTheme(id || '')
-}
-
-function applyCustom(id) {
-	const t = customStore.read()[id]
-	if (!t) return false
-	applyingTheme = true
-	try {
-		applyTheme('')
-		applyColorsHex(t.colors)
-	} finally {
-		applyingTheme = false
-	}
-	const st = themeStore.read()
-	st.mode = 'custom'
-	st.custom = id
-	delete st.theme
-	themeStore.write(st)
-	refresh()
-	return true
-}
-
-function initThemeMode() {
-	const st = themeStore.read()
-	if (st.mode === 'custom' && st.custom && customStore.read()[st.custom]) applyCustom(st.custom)
-}
-
-// Файл темы: {name, type, colors: {bg: "#rrggbb", ...}}
-function parseThemeFile(data) {
-	if (!data || typeof data !== 'object' || !data.colors || typeof data.colors !== 'object') {
-		return 'Это не файл темы: нет поля colors.'
-	}
-	const extra = Object.keys(data.colors).filter(k => !(k in THEME_KEYS))
-	if (extra.length) return `Неизвестные цвета в файле: ${extra.join(', ')}.`
-	const colors = {}
-	for (const short of Object.keys(THEME_KEYS)) {
-		const hex = data.colors[short]
-		if (typeof hex !== 'string' || !HEX_RE.test(hex)) return `Нет цвета «${short}» или он записан неверно.`
-		colors[short] = hex.toLowerCase()
-	}
-	const name = typeof data.name === 'string' && data.name.trim() ? data.name.trim() : 'Импортированная тема'
-	return {name, colors}
-}
-
-function exportCurrentTheme() {
-	const st = themeStore.read()
-	const custom = st.mode === 'custom' ? customStore.read()[st.custom] : null
-	const name = custom ? custom.name : presetName(st.theme)
-	const colors = currentColorsHex()
-	downloadJson({name, type: themeType(colors), colors}, `${name.replace(/[\\/:*?"<>|]+/g, '_')}.json`)
-}
-
-function openImportDialog(theme) {
-	const all = customStore.read()
-	const ids = Object.keys(all)
-	const dialog = document.createElement('dialog')
-	dialog.className = 'st-dialog'
-
-	const title = document.createElement('h2')
-	title.className = 'accent-color'
-	title.textContent = 'Импорт темы'
-	const info = document.createElement('p')
-	info.textContent = `Тема «${theme.name}». Куда её сохранить?`
-
-	const group = 'import-target-' + Date.now()
-	const radioLabel = (value, text, checked, disabled) => {
-		const label = document.createElement('label')
-		const input = document.createElement('input')
-		input.type = 'radio'
-		input.name = group
-		input.value = value
-		input.checked = checked
-		input.disabled = disabled
-		label.append(input, ' ' + text)
-		return {label, input}
-	}
-	const newRadio = radioLabel('new', 'Создать новую пользовательскую тему', true, false)
-	const replaceRadio = radioLabel('replace', 'Заменить существующую (название и цвета будут перезаписаны)', false, !ids.length)
-
-	const nameInput = document.createElement('input')
-	nameInput.type = 'text'
-	nameInput.maxLength = 40
-	nameInput.value = theme.name
-
-	const replaceSelect = document.createElement('select')
-	for (const id of ids) replaceSelect.add(new Option(all[id].name, id))
-	replaceSelect.disabled = !ids.length
-
-	const foot = document.createElement('div')
-	foot.className = 'st-foot'
-	const cancel = document.createElement('button')
-	cancel.type = 'button'
-	cancel.className = 'st-small secondary'
-	cancel.textContent = 'Отмена'
-	const ok = document.createElement('button')
-	ok.type = 'button'
-	ok.className = 'st-small'
-	ok.textContent = 'Импортировать'
-	foot.append(cancel, ok)
-
-	dialog.append(title, info, newRadio.label, nameInput, replaceRadio.label, replaceSelect, foot)
-	document.body.appendChild(dialog)
-	dialog.addEventListener('close', () => dialog.remove())
-	cancel.addEventListener('click', () => dialog.close())
-	ok.addEventListener('click', () => {
-		let id
-		if (replaceRadio.input.checked && ids.length) {
-			id = replaceSelect.value
-			const updated = customStore.read()
-			updated[id] = {name: theme.name, colors: theme.colors}
-			customStore.write(updated)
-		} else {
-			id = createCustom(nameInput.value.trim() || theme.name, theme.colors)
-		}
-		applyCustom(id)
-		dialog.close()
-	})
-	dialog.showModal()
-}
-
-async function exportThemeFromPanel() {
-	await loadPresetList()
-	exportCurrentTheme()
-}
-
 function smallButton(label, onClick) {
 	const btn = document.createElement('button')
 	btn.type = 'button'
@@ -1308,128 +1437,6 @@ function smallButton(label, onClick) {
 	btn.textContent = label
 	btn.addEventListener('click', onClick)
 	return btn
-}
-
-// Панель «Тема» в разделе «Цвета»: режим, выбор темы, имя, действия
-function buildThemePanel() {
-	const wrap = document.createElement('div')
-	wrap.style.cssText = 'display:flex;flex-direction:column;gap:0.5em'
-
-	const caption = document.createElement('p')
-	caption.className = 'muted-color'
-	caption.textContent = 'Тема'
-
-	const modes = document.createElement('div')
-	modes.style.cssText = 'display:flex;gap:0.4em'
-	const btnPresets = smallButton('Пресеты', async () => {
-		await loadPresetList()
-		const st = themeStore.read()
-		if (st.mode !== 'custom') return
-		applyPreset(st.theme || presetList[0]?.id)
-		render()
-	})
-	const btnCustom = smallButton('Пользовательские', () => {
-		const st = themeStore.read()
-		if (st.mode === 'custom') return
-		const all = customStore.read()
-		const id = all[st.custom] ? st.custom : Object.keys(all)[0] ?? createCustom('Моя тема', currentColorsHex())
-		applyCustom(id)
-		render()
-	})
-	modes.append(btnPresets, btnCustom)
-
-	const select = document.createElement('select')
-	const nameInput = document.createElement('input')
-	nameInput.type = 'text'
-	nameInput.maxLength = 40
-	nameInput.placeholder = 'Название темы'
-
-	const actions = document.createElement('div')
-	actions.style.cssText = 'display:flex;gap:0.4em;flex-wrap:wrap'
-
-	const picker = makeFilePicker(async file => {
-		const data = await readJsonFile(file)
-		if (!data) return
-		const parsed = parseThemeFile(data)
-		if (typeof parsed === 'string') return alert(parsed)
-		openImportDialog(parsed)
-	})
-
-	select.addEventListener('change', async () => {
-		if (themeStore.read().mode === 'custom') applyCustom(select.value)
-		else applyPreset(select.value)
-		render()
-	})
-
-	nameInput.addEventListener('input', () => {
-		const st = themeStore.read()
-		const all = customStore.read()
-		if (!all[st.custom]) return
-		all[st.custom].name = nameInput.value || 'Без названия'
-		customStore.write(all)
-		if (select.selectedOptions[0]) select.selectedOptions[0].textContent = all[st.custom].name
-	})
-
-	const render = async () => {
-		await loadPresetList()
-		const st = themeStore.read()
-		const isCustom = st.mode === 'custom'
-		btnPresets.style.opacity = isCustom ? 0.6 : 1
-		btnCustom.style.opacity = isCustom ? 1 : 0.6
-		select.replaceChildren()
-		if (isCustom) {
-			const all = customStore.read()
-			for (const [id, t] of Object.entries(all)) select.add(new Option(t.name, id))
-			select.value = st.custom ?? ''
-			nameInput.hidden = false
-			nameInput.value = all[st.custom]?.name ?? ''
-		} else {
-			for (const p of presetList) select.add(new Option(p.name, p.id))
-			select.value = st.theme ?? ''
-			nameInput.hidden = true
-		}
-		actions.replaceChildren()
-		if (isCustom) {
-			actions.append(
-				smallButton('Новая', () => {
-					applyCustom(createCustom('Новая тема', currentColorsHex()))
-					render()
-				}),
-				smallButton('Удалить', () => {
-					const st2 = themeStore.read()
-					const all = customStore.read()
-					const name = all[st2.custom]?.name ?? ''
-					if (!confirm(`Удалить тему «${name}»?`)) return
-					delete all[st2.custom]
-					customStore.write(all)
-					const left = Object.keys(all)
-					applyCustom(left[0] ?? createCustom('Моя тема', currentColorsHex()))
-					render()
-				})
-			)
-		} else {
-			actions.append(smallButton('Сделать пользовательской', () => {
-				applyCustom(createCustom(presetName(st.theme), currentColorsHex()))
-				render()
-			}))
-		}
-		actions.append(
-			smallButton('Экспорт темы', exportThemeFromPanel),
-			smallButton('Импорт темы', () => picker.click())
-		)
-	}
-
-	themePanelRender = render
-	themePanelSync = () => {
-		const st = themeStore.read()
-		if (st.mode === 'custom' && select.value !== st.custom) select.value = st.custom ?? ''
-		if (st.mode === 'custom' && document.activeElement !== nameInput) {
-			nameInput.value = customStore.read()[st.custom]?.name ?? ''
-		}
-	}
-	wrap.append(caption, modes, select, nameInput, actions, picker)
-	render()
-	return wrap
 }
 
 // Проверка значения под тип настройки. Возвращает true, если значение можно записать.
@@ -1489,35 +1496,18 @@ function makeFilePicker(onFile) {
 	return picker
 }
 
-function buildButtonRow(actions) {
-	const row = document.createElement('div')
-	row.style.cssText = 'display:flex;gap:0.5em;margin:0.5em 0'
-	for (const [label, fn] of actions) {
-		const btn = document.createElement('button')
-		btn.type = 'button'
-		btn.className = 'st-small secondary'
-		btn.textContent = label
-		btn.style.flex = '1 1 0'
-		btn.addEventListener('click', fn)
-		row.appendChild(btn)
-	}
-	return row
-}
-
-function buildTransferSection() {
-	const det = document.createElement('details')
-	det.className = 'st-sec'
-	det.innerHTML = '<summary>Экспорт и импорт настроек</summary>'
+// Кнопки экспорта и импорта настроек в шапке окна, рядом с «Закрыть»
+function buildTransferButtons() {
 	const picker = makeFilePicker(importSettings)
-	det.append(picker, buildButtonRow([
-		['Экспорт настроек', () => exportSettings()],
-		['Импорт настроек', () => picker.click()]
-	]))
-	animateSection(det)
-	return det
+	const wrap = document.createElement('div')
+	wrap.className = 'st-head-actions'
+	wrap.append(
+		smallButton('Экспорт', () => exportSettings()),
+		smallButton('Импорт', () => picker.click()),
+		picker
+	)
+	return wrap
 }
-
-initThemeMode()
 
 function buildModal() {
 	const dialog = document.createElement('dialog')
@@ -1525,7 +1515,7 @@ function buildModal() {
 	dialog.innerHTML = `
 		<div class="st-head">
 			<h2 class="accent-color">Настройки</h2>
-			<button type="button" class="st-small secondary" data-close>Закрыть</button>
+			<button type="button" class="st-small secondary" data-close autofocus>Закрыть</button>
 		</div>
 		<div class="st-body" data-body></div>
 		<div class="st-preview">
@@ -1553,8 +1543,7 @@ function buildModal() {
 		det.open = group.open
 		det.innerHTML = `<summary>${group.title}</summary>`
 		group.settings.forEach(s => {
-			if (s.key === 'theme') det.appendChild(buildThemePanel())
-			else det.appendChild(buildField(s))
+			det.appendChild(buildField(s))
 			if (s.key === STORAGE_KEYS.ANIM_PREFIX + 'snow') det.appendChild(snowSection = buildSnowSection())
 		})
 		if (group.title === 'Прочее') det.appendChild(buildLimitsRow())
@@ -1573,7 +1562,9 @@ function buildModal() {
 		body.appendChild(det)
 	})
 
-	body.appendChild(buildTransferSection())
+	const actions = buildTransferButtons()
+	actions.appendChild(dialog.querySelector('.st-head [data-close]'))
+	dialog.querySelector('.st-head').appendChild(actions)
 
 	dialog.querySelectorAll('[data-close]').forEach(b => {
 		b.addEventListener('click', () => dialog.close())
@@ -1607,6 +1598,15 @@ function restoreTheme() {
 function init() {
 	injectStyle()
 	restoreTheme()
+	// ручные цвета, заданные до появления временной темы, переносятся в неё
+	const old = themeStore.read()
+	if (COLOR_KEYS.some(k => k in old)) {
+		const colors = snapshotColors()
+		tempStore.write({type: themeType(colors), colors, base: {...colors}})
+		clearOverrides()
+		themeStore.write({...themeStore.read(), theme: 'temp'})
+		showCss(themeCss(tempStore.read()))
+	}
 	document.querySelectorAll('main details').forEach(animateSection)
 
 	const dialog = buildModal()

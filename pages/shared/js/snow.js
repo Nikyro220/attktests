@@ -738,9 +738,9 @@ function drawPile({ h, seed = 0, trail = [] }, r, radius = 0) {
         const edge = r.top + 1 + (side < radius ? radius - Math.sqrt(radius ** 2 - (radius - side) ** 2) : 0)
         let v = ((h[i - 1] || 0) + h[i] * 2 + (h[i + 1] || 0)) / 4 - (trail[i] || 0)
         if (v < 0.3) v = 0
-        // мягкий наплыв снега на край: округлые выпуклости, без острых языков
-        const bulge = 0.5 + 0.5 * Math.sin(i * 0.21 + seed)
-        const lip = Math.min(6, v * 0.3) * (0.6 + 0.4 * bulge)
+        // наплыв на элемент и редкие языки свисающего снега
+        const drip = Math.max(0, Math.sin(i * 0.37 + seed)) ** 6
+        const lip = Math.min(8, v * 0.4) * (0.7 + 0.3 * Math.sin(i * 1.3 + seed * 2)) + Math.min(9, v) * drip
         top.push([x, edge - v * (0.4 + 0.6 * scale)])
         bottom.push([x, edge + lip * scale * cfg.overhang])
     }
