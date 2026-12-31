@@ -15,7 +15,7 @@ button {
 
 body {
     font-size: var(--base-font-size);
-    line-height: var(--line-height, normal);
+    line-height: var(--line-height);
 }
 
 body.font-custom,
@@ -127,7 +127,7 @@ select:focus-visible {
 
 header.row {
     width: 100%;
-    max-width: calc(var(--card-width, 600px) + 2em); 
+    max-width: calc(var(--card-width) + 2em); 
     margin: 0 auto;
     padding: 2.2em 1em 0;         
     flex-wrap: wrap;
@@ -151,12 +151,12 @@ main.grid > .card {
 }
 
 .card {
-    max-width: var(--card-width, 600px);
+    max-width: var(--card-width);
 }
 
 button, select, input:not([type="checkbox"], [type="range"]),
 .card, #answers label, .st-chip, .st-preview {
-    border-radius: var(--radius, 2px);
+    border-radius: var(--radius);
 }
 
 .no-anim-buttons button {
@@ -178,4 +178,31 @@ button, select, input:not([type="checkbox"], [type="range"]),
 .no-anim-buttons button.secondary:hover,
 .no-anim-buttons .header-btn:hover {
     background-color: var(--element-color);
+}
+
+/* :where не повышает специфичность, поэтому свои стили полей в настройках остаются главнее */
+:where(input:not([type]), input[type="text"], input[type="search"]) {
+    background-color: var(--element-color);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    padding: 0.6em;
+    font-family: inherit;
+    font-size: inherit;
+}
+
+:where(input)::placeholder {
+    color: var(--text-muted-color);
+}
+
+/* без системных стрелочек: число вводится с клавиатуры, стрелки вверх и вниз продолжают работать */
+input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
 }

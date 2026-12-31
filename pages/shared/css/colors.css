@@ -1,9 +1,5 @@
 :root {
-    --radius: 2px;
     --small-font-size: 0.95em;
-    --base-font-size: 1em;
-    --h1-size: 1.8em;
-    --h2-size: 1.3em;
 
     --accent-color: #8a7ad6;
     --text-color: color-mix(in oklab, var(--accent-color) 12%, #e0e0e8);

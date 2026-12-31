@@ -1,5 +1,6 @@
 import { SNOW_GROUPS, SNOW_DEFAULTS, snowCfg, setSnow, snowVisible } from '/shared/js/snow-config.js'
 import { FontPicker } from '/shared/js/ui.js'
+import { DEFAULT_ANSWER_DELAY_S } from '/shared/js/shared.js'
 
 const STORAGE_KEYS = {
     SETTINGS: 'settings_v2',
@@ -290,7 +291,12 @@ const themeStore = {
 	}
 }
 
+// Значения по умолчанию для размеров задаются только в вызовах themeRange и отсюда попадают в CSS.
+// Выбранное пользователем пишется в style у root и перекрывает это правило, а сброс возвращает к нему.
+const defaultsStyle = document.head.appendChild(document.createElement('style'))
+
 function themeRange(key, label, cssName, min, max, step, unit = '', defaultValue) {
+	defaultsStyle.textContent += `:root { ${cssName}: ${defaultValue}${unit}; }\n`
 	return new RangeSetting({
 		key,
 		label,
@@ -408,7 +414,8 @@ function editColor(cssVar, hex) {
 	let temp = tempStore.read()
 	if (themeStore.read().theme !== 'temp' || !temp.colors) {
 		const colors = snapshotColors()
-		temp = {type: themeType(colors), colors, base: {...colors}}
+		// from: тема, поверх которой начали править, нужна для названия при сохранении
+		temp = {type: themeType(colors), colors, base: {...colors}, from: themeStore.read().theme}
 	}
 	temp.colors[shortName(cssVar)] = hex
 	temp.type = themeType(temp.colors)
@@ -426,14 +433,62 @@ function localTheme(id) {
 	return theme ? {...theme, type: customType(theme)} : null
 }
 
-function saveCustomTheme(name, type) {
+function saveCustomTheme(name, type, colors = snapshotColors()) {
 	const all = customStore.read()
 	let unique = name
 	for (let i = 2; Object.values(all).some(t => t.name === unique); i++) unique = `${name} (${i})`
 	const id = 'c' + Date.now().toString(36)
-	all[id] = {name: unique, type, colors: snapshotColors()}
+	all[id] = {name: unique, type, colors}
 	customStore.write(all)
 	return 'custom:' + id
+}
+
+async function sourceName(id) {
+	if (id.startsWith('custom:')) return customStore.read()[id.slice(7)]?.name
+	const list = await fetch('/shared/themes/index.json').then(r => r.json()).catch(() => [])
+	return list.find(t => t.id === id)?.name
+}
+
+// ---------- Экспорт и импорт темы ----------
+// Формат файла тот же, что у тем в /shared/themes: {name, type, colors}
+
+async function exportTheme() {
+	const colors = snapshotColors()
+	// необязательные ключи пишутся, только если отличаются от значений по умолчанию
+	if (colors.modal === colors.container) delete colors.modal
+	if (['#fff', '#ffffff'].includes(colors.buttonText.toLowerCase())) delete colors.buttonText
+
+	const id = themeStore.read().theme
+	let name = 'Стандартная'
+	if (id === 'temp') {
+		const source = tempStore.read().from && await sourceName(tempStore.read().from)
+		name = source ? source.replace(/ custom( \(\d+\))?$/, '') + ' custom' : 'Временная тема'
+	} else if (id) name = await sourceName(id) ?? id
+
+	// тип берётся из самой темы (его могли выбрать вручную), а не угадывается по фону
+	let type
+	if (id === 'temp' || id?.startsWith('custom:')) type = localTheme(id)?.type
+	else if (id) type = (await fetch(`/shared/themes/${id}.json`).then(r => r.json()).catch(() => null))?.type
+
+	downloadJson({name, type: type ?? themeType(colors), colors}, name.replace(/[\\/:*?"<>|]/g, '_') + '.json')
+}
+
+async function importTheme(file, onSaved) {
+	const data = await readJsonFile(file)
+	if (!data) return
+	// значения попадают в CSS, поэтому принимаются только hex-цвета
+	const isHex = v => typeof v === 'string' && /^#([0-9a-f]{6}|[0-9a-f]{8})$/i.test(v)
+	const bad = Object.keys(ALL_VARS()).filter(k => {
+		const v = data.colors?.[k]
+		if (v === undefined && (k === 'modal' || k === 'buttonText')) return false
+		return !isHex(v)
+	})
+	if (bad.length) return alert('Это не файл темы. Нет цвета или неверный формат: ' + bad.join(', '))
+
+	const colors = Object.fromEntries(Object.keys(ALL_VARS()).filter(k => data.colors[k]).map(k => [k, data.colors[k]]))
+	const name = String(data.name ?? '').trim().slice(0, 40) || 'Импортированная тема'
+	const type = ['dark', 'light'].includes(data.type) ? data.type : themeType(colors)
+	onSaved(saveCustomTheme(name, type, colors))
 }
 
 function openSaveDialog(onSaved) {
@@ -463,6 +518,15 @@ function openSaveDialog(onSaved) {
 		onSaved(id)
 	}
 	name.addEventListener('input', () => { ok.disabled = !name.value.trim() })
+	// после правки чужой или своей темы подставляем её название с припиской
+	const from = themeStore.read().theme === 'temp' && tempStore.read().from
+	if (from) sourceName(from).then(source => {
+		if (!source || name.value || !dialog.isConnected) return
+		const base = source.replace(/ custom( \(\d+\))?$/, '')
+		name.value = base.slice(0, name.maxLength - ' custom'.length) + ' custom'
+		ok.disabled = false
+		name.select()
+	})
 	name.addEventListener('keydown', e => {
 		if (e.key !== 'Enter') return
 		e.preventDefault()
@@ -623,6 +687,7 @@ const animationSettings = [
 	...ANIMATIONS.map(a => new CheckboxSetting({
 		key: STORAGE_KEYS.ANIM_PREFIX + a.key,
 		label: a.label,
+		defaultValue: animDefault(a.key),
 		get: () => animEnabled(a.key),
 		set: v => setAnim(a.key, v),
 		reset: () => setAnim(a.key, animDefault(a.key))
@@ -634,8 +699,8 @@ const snowToggle = animationSettings.find(s => s.key === STORAGE_KEYS.ANIM_PREFI
 const applyOnReleaseSetting = new CheckboxSetting({
 	key: 'applyOnRelease',
 	label: 'Применять ползунки только при отпускании',
-	defaultValue: false,
-	get: () => localStorage.getItem('applyOnRelease') === 'on',
+	defaultValue: true,
+	get: () => localStorage.getItem('applyOnRelease') !== 'off',
 	set: v => localStorage.setItem('applyOnRelease', v ? 'on' : 'off'),
 	reset: () => localStorage.removeItem('applyOnRelease')
 })
@@ -668,14 +733,14 @@ const CONFIG = [
 		themeRange('lineHeight', 'Межстрочный интервал', '--line-height', 1, 2, 0.1, '', 1.2),
 		themeRange('cardWidth', 'Ширина карточки', '--card-width', 400, 1000, 50, 'px', 600),
 		themeRange('radius', 'Скругление углов', '--radius', 0, 20, 1, 'px', 2),
-		themeRange('modalWidth', 'Ширина модальных окон', '--modal-width', 20, 100, 5, '%', 40)
+		themeRange('modalWidth', 'Ширина модальных окон', '--modal-width', 20, 100, 1, '%', 35)
 	]),
 
 	new Group('Анимации', animationSettings.filter(s => s !== snowToggle), {reset: resetAnimations}),
 
 	new Group('Прочее', [
-		themeRange('dim', 'Затемнение фона', '--dim', 0, 90, 5, '%', 60),
-		themeRange('delay', 'Пауза перед следующим вопросом', '--answer-delay', 0.5, 10, 0.5, 's', 3),
+		themeRange('dim', 'Затемнение фона', '--dim', 0, 90, 5, '%', 35),
+		themeRange('delay', 'Пауза перед следующим вопросом', '--answer-delay', 0.5, 10, 0.5, 's', DEFAULT_ANSWER_DELAY_S),
 		new CheckboxSetting({
 			key: 'testHint',
 			label: 'Подсказка перед тестом',
@@ -1061,15 +1126,24 @@ function buildThemePicker() {
 	base.dataset.id = ''
 	panel.append(search, base, box)
 	wrap.append(toggle, panel)
-	animateSection(wrap)
 
-	wrap.addEventListener('toggle', () => {
-		if (!wrap.open) return
+	// прокручиваем только сам список: scrollIntoView сдвигал бы и секцию, пока она раскрывается
+	const showActive = () => {
+		const btn = box.querySelector('button.active')
+		if (!btn) return
+		const b = btn.getBoundingClientRect()
+		const v = box.getBoundingClientRect()
+		if (b.top < v.top) box.scrollTop -= v.top - b.top
+		else if (b.bottom > v.bottom) box.scrollTop += b.bottom - v.bottom
+	}
+
+	// список строится до замера высоты, иначе анимация идёт к высоте пустого списка
+	animateSection(wrap, () => {
 		open = new Set(groupsOf(value))
 		search.value = ''
 		selected = value
 		render()
-		box.querySelector('button.active')?.scrollIntoView({block: 'nearest'})
+		requestAnimationFrame(showActive)
 	})
 
 	let list = []
@@ -1111,10 +1185,12 @@ function buildThemePicker() {
 		btn.dataset.id = t.id
 		if (!t.id.startsWith('custom:')) return btn
 
-		// у своих тем рядом кнопка удаления
+		// у своих тем кнопка удаления лежит в правом углу кнопки темы
 		const row = document.createElement('div')
 		row.className = 'st-theme-own'
-		const del = smallButton('✕', () => remove(t))
+		const del = smallButton('', () => remove(t))
+		del.classList.add('st-theme-del')
+		del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg>'
 		del.title = 'Удалить тему'
 		del.setAttribute('aria-label', 'Удалить тему ' + t.name)
 		row.append(btn, del)
@@ -1279,7 +1355,31 @@ function buildField(setting) {
 			setting.write(id)
 			refresh()
 		}))
-		row.append(input, save)
+
+		const picker = Object.assign(document.createElement('input'), {type: 'file', accept: '.json,application/json', hidden: true})
+		picker.addEventListener('input', e => e.stopPropagation()) // выбор файла не должен считаться выбором темы
+		picker.addEventListener('change', e => {
+			e.stopPropagation()
+			if (picker.files[0]) importTheme(picker.files[0], id => {
+				setting.write(id)
+				refresh()
+			})
+			picker.value = ''
+		})
+		const files = document.createElement('div')
+		files.className = 'st-theme-files'
+		const iconButton = (title, path, onClick) => {
+			const btn = smallButton('', onClick)
+			btn.title = title
+			btn.setAttribute('aria-label', title)
+			btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
+			return btn
+		}
+		files.append(save,
+			iconButton('Экспорт темы в файл', 'M12 4v11M7 10l5 5 5-5M5 20h14', exportTheme),
+			iconButton('Импорт темы из файла', 'M12 15V4M7 9l5-5 5 5M5 20h14', () => picker.click()),
+			picker)
+		row.append(input, files)
 	} else {
 		const head = document.createElement('div')
 		head.className = 'st-label'
@@ -1322,7 +1422,7 @@ function buildField(setting) {
 	}
 
 	// Ползунки: по умолчанию значение применяется сразу, при включённой настройке — только после отпускания
-	const deferred = () => setting.type === 'range' && localStorage.getItem('applyOnRelease') === 'on'
+	const deferred = () => setting.type === 'range' && applyOnReleaseSetting.read()
 	input.addEventListener('input', () => {
 		if (deferred()) {
 			if (output) output.textContent = input.value + setting.unit
@@ -1374,11 +1474,12 @@ function refresh() {
 	})
 }
 
-function animateSection(det) {
+function animateSection(det, beforeOpen) {
 	const summary = det.querySelector('summary')
 	let animation = null
 
 	summary.addEventListener('click', e => {
+		if (!det.open) beforeOpen?.()
 		if (!root.classList.contains('anim-sections')) return
 		e.preventDefault()
 
@@ -1386,15 +1487,20 @@ function animateSection(det) {
 		const from = det.offsetHeight
 		animation?.cancel()
 
+		// замер со свёрнутой секцией сбивает прокрутку списка, поэтому запоминаем её
+		const list = det.closest('.st-theme-list')
+		const scroll = list?.scrollTop
+
 		det.open = false
 		const closed = det.offsetHeight
 		det.open = true
 		const opened = det.offsetHeight
+		if (list) list.scrollTop = scroll
 		det.classList.toggle('closing', !opening)
 
 		animation = det.animate(
 			{height: [from + 'px', (opening ? opened : closed) + 'px'], boxSizing: ['border-box', 'border-box'], overflow: ['hidden', 'hidden']},
-			{duration: 300, easing: 'ease-in-out'}
+			{duration: 250, easing: 'cubic-bezier(0.2, 0, 0, 1)'}
 		)
 		animation.onfinish = () => {
 			det.open = opening
@@ -1448,11 +1554,17 @@ function validSettingValue(s, v) {
 	return typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean'
 }
 
+// ползунки хранят значение строкой ("90"), в файле и при проверке нужно число
+function settingValue(s, v) {
+	return s.type === 'range' && typeof v === 'string' && v.trim() ? Number(v) : v
+}
+
 function exportSettings() {
 	const values = {}
 	for (const s of allSettings()) {
-		if (COLOR_KEYS.includes(s.key) || s.key === 'theme' || !s.isChanged()) continue
-		values[s.key] = s instanceof ColorSetting ? s.rgba() : s.read()
+		// только изменённое; «Все анимации» складывается из отдельных, поэтому не пишется
+		if (COLOR_KEYS.includes(s.key) || s.key === 'theme' || s.key === 'animAll' || !s.isChanged()) continue
+		values[s.key] = s instanceof ColorSetting ? s.rgba() : settingValue(s, s.read())
 	}
 	downloadJson({format: 'attk-settings', version: 1, values}, 'attk-settings.json')
 }
@@ -1465,22 +1577,29 @@ async function importSettings(file) {
 	}
 	const settings = allSettings().filter(s => !COLOR_KEYS.includes(s.key) && s.key !== 'theme')
 	const known = new Map(settings.map(s => [s.key, s]))
-	for (const [key, v] of Object.entries(data.values)) {
+	// неизвестные настройки (например, убранные с сайта) и негодные значения пропускаются, остальное загружается
+	const values = {}
+	const skipped = []
+	for (const [key, raw] of Object.entries(data.values)) {
 		if (!known.has(key)) continue
-		if (!validSettingValue(known.get(key), v)) return alert(`Некорректное значение: ${key}`)
+		const v = settingValue(known.get(key), raw)
+		if (validSettingValue(known.get(key), v)) values[key] = v
+		else skipped.push(key)
 	}
 	// Значения из файла заменяют текущие, остальные возвращаются к умолчанию.
 	for (const s of settings) {
-		if (!(s.key in data.values)) {
+		// значение по умолчанию сбрасывается, а не записывается как ручная правка
+		if (!(s.key in values) || (!(s instanceof ColorSetting) && String(values[s.key]) === String(s.defaultValue))) {
 			s.clear()
 			continue
 		}
-		const v = data.values[s.key]
+		const v = values[s.key]
 		if (s instanceof ColorSetting) s.writeRgba(v)
 		else s.write(v)
 	}
 	FontPicker.apply(themeStore.read().font || '')
 	refresh()
+	if (skipped.length) alert('Настройки загружены. Пропущены некорректные значения: ' + skipped.join(', '))
 }
 
 function makeFilePicker(onFile) {
@@ -1569,7 +1688,7 @@ function buildModal() {
 	dialog.querySelectorAll('[data-close]').forEach(b => {
 		b.addEventListener('click', () => dialog.close())
 	})
-	dialog.querySelector('[data-reset-all]').addEventListener('click', resetAll)
+	dialog.querySelector('[data-reset-all]').addEventListener('click', () => confirm('Сбросить все настройки?') && resetAll())
 	// dialog.addEventListener('click', e => {
 	//	 if (e.target === dialog) dialog.close()
 	// })

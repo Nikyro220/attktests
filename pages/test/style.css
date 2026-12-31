@@ -72,7 +72,7 @@ main {
 .review-answer {
     margin: 0;
     padding: 8px 12px;
-    border-radius: var(--radius, 2px);
+    border-radius: var(--radius);
 }
 
 .test-hint {
