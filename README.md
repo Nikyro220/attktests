@@ -19,10 +19,13 @@
 | `pages/test/` | прохождение теста |
 | `pages/lookup/` | просмотр ответов |
 | `pages/stats/` | статистика |
+| `pages/practical/` | практические задания: страница и генератор файлов в браузере (`generator.js`) |
+| `pages/src/json/PM04ROPRAC.json` | единственное хранилище данных практики (билеты, схемы, запросы) |
 | `pages/shared/` | общие стили, скрипты, шрифты и темы |
 | `pages/src/raw/` | исходные файлы с вопросами |
 | `pages/src/json/` | вопросы в формате, который читает сайт |
 | `prepare.py` | сборка JSON из таблиц (пишет в `pages/src/json/`) |
+
 | `deploy`, `deploy.cmd` | деплой в Cloudflare Pages |
 
 ## Деплой

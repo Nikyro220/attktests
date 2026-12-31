@@ -18,6 +18,11 @@ body {
     line-height: var(--line-height, normal);
 }
 
+body.font-custom,
+html.font-custom body {
+    font-family: var(--font-main);
+}
+
 header {
     padding: 0.5em 1em;
     box-sizing: border-box;

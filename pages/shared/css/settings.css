@@ -1,6 +1,6 @@
 .st-dialog {
-    width: calc(100% - 2em);
-    max-width: 480px;
+    width: var(--modal-width, 50%);
+    min-width: min(320px, 100%);
     max-height: 90vh;
     overflow-y: auto;
     padding: 1.5em;
@@ -306,6 +306,12 @@
 .st-dialog input[type="text"] {
     -webkit-user-select: text;
     user-select: text;
+}
+
+@media (max-width: 600px) {
+    .st-dialog {
+        width: 100%;
+    }
 }
 
 @media (pointer: coarse) {

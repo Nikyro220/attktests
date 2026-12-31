@@ -74,6 +74,29 @@ export const snowCfg = { ...SNOW_DEFAULTS, ...load() }
 // раньше цвет хранился строкой
 if (typeof snowCfg.color !== 'object') snowCfg.color = SNOW_DEFAULTS.color
 
+// Параметр, который имеет смысл только при включённом переключателе (или другом параметре).
+// Ключ — настройка, значение — от какого параметра она зависит.
+export const SNOW_REQUIRES = {
+    flakeRes: 'crystals', flakeArms: 'crystals', flakeRandom: 'crystals',
+    frostAmount: 'frost', frostSize: 'frost', frostOpacity: 'frost', frostThaw: 'frost',
+    frostRegrow: 'frost', freezeAfter: 'frost',
+    pileRate: 'piles', pileHeight: 'piles', overhang: 'piles', slope: 'piles',
+    trails: 'piles', shake: 'piles',
+    typeLoose: 'balls', typeDense: 'balls', typeSticky: 'balls', outfits: 'balls',
+    ballMax: 'balls', grow: 'balls', crumble: 'balls', gravity: 'balls', friction: 'balls',
+    fallHeight: 'balls', shakeOff: 'balls', placeSpeed: 'balls', breakSpeed: 'balls', splatLife: 'balls',
+    looseMelt: 'typeLoose', sink: 'typeLoose',
+    bounces: 'typeDense', bounceHeight: 'typeDense',
+    smashSpeed: 'typeSticky', sagTime: 'typeSticky',
+}
+
+// Показывать ли настройку: все родители (по цепочке) должны быть включены.
+export function snowVisible(key, cfg = snowCfg) {
+    const parent = SNOW_REQUIRES[key]
+    if (!parent) return true
+    return !!cfg[parent] && snowVisible(parent, cfg)
+}
+
 export function setSnow(key, value) {
     snowCfg[key] = value
     const changed = Object.fromEntries(Object.entries(snowCfg).filter(([k, v]) => v !== SNOW_DEFAULTS[k]))

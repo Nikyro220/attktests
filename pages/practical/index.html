@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/shared/css/colors.css">
+    <link rel="stylesheet" href="/shared/css/fonts.css">
+    <link rel="stylesheet" href="/shared/css/classes.css">
+    <link rel="stylesheet" href="/shared/css/shared.css">
+    <link rel="stylesheet" href="./style.css">
+    <title>Практические задания ПМ04</title>
+</head>
+<body class="regular-bg regular-color">
+    <header class="row h-align-center-inner">
+        <seed id="seedBadge" class="badge-color">Практика</seed>
+        <button type="button" class="header-btn" data-open-settings>Настройки</button>
+        <version id="versionBadge" class="badge-color"></version>
+    </header>
+
+    <main class="practical stack gap-md">
+        <section class="card stack gap-md container-bg shadow headings-center">
+            <h1 class="accent-color">Практические задания ПМ 04</h1>
+            <p>Для каждого билета готова база данных с тестовыми данными. Её можно скачать в нескольких форматах. В разделе «Ответ» — SQL-скрипт (создание таблиц и запросы) и результаты запросов.</p>
+            <p class="muted-color small">Форматы: <strong>.db</strong> — SQLite (DB Browser for SQLite, DBeaver, Python), <strong>.sql</strong> — текстовый дамп, его можно выполнить в MySQL, PostgreSQL и других СУБД, <strong>.xlsx</strong> — книга Excel, каждая таблица на отдельном листе. Файлы .xlsx импортируются в Microsoft Access через «Внешние данные → Excel». Файл .accdb здесь не создаётся, потому что для этого нужна установленная Access.</p>
+            <p class="muted-color small" id="status">Загрузка заданий…</p>
+        </section>
+
+        <div id="tickets" class="stack gap-md"></div>
+
+        <footer class="muted-color h-align-center-inner small">
+            <p><a class="accent-color" href="/">На главную</a></p>
+        </footer>
+    </main>
+
+    <script type="module" src="/shared/js/version.js"></script>
+    <script type="module" src="/shared/js/settings.js"></script>
+    <script type="module">import { applyLocale } from '/shared/js/locales.js'; applyLocale()</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+    <script type="module" src="./script.js"></script>
+</body>
+</html>

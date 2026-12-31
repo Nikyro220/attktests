@@ -1,0 +1,121 @@
+.practical {
+    width: min(960px, 100%);
+    margin: 0 auto;
+    padding: 1rem;
+    box-sizing: border-box;
+}
+
+.practical details {
+    padding: 0.75rem 1rem;
+}
+
+.practical summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.practical .ticket-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+}
+
+.practical .downloads {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.practical pre {
+    margin: 0;
+    padding: 0.75rem;
+    overflow-x: auto;
+    white-space: pre;
+    font-size: 1rem;
+    line-height: 1.5;
+    border-radius: 6px;
+}
+
+.practical pre code {
+    font-size: 1rem;
+}
+
+.practical .preview-wrap {
+    overflow-x: auto;
+}
+
+.practical table {
+    border-collapse: collapse;
+    font-size: 1rem;
+    width: 100%;
+}
+
+.practical th,
+.practical td {
+    padding: 0.3rem 0.5rem;
+    border: 1px solid currentColor;
+    text-align: left;
+    white-space: nowrap;
+    opacity: 0.9;
+}
+
+.practical .note {
+    padding: 0.5rem 0.75rem;
+    border-left: 3px solid currentColor;
+}
+
+.practical .error {
+    color: var(--wrong-color, #c00);
+}
+
+.practical .tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+    overflow-x: auto;
+}
+
+.practical .tab {
+    flex: 1 1 0;
+    min-width: max-content;
+    text-align: center;
+    padding: 0.35rem 0.8rem;
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    opacity: 0.7;
+}
+
+.practical .tab.active {
+    opacity: 1;
+    font-weight: 700;
+}
+
+.practical .tab-panel h3 {
+    margin: 0.25rem 0 0;
+}
+
+.practical .tab-panel[hidden] {
+    display: none;
+}
+
+.practical .tab-panels {
+    margin-top: 0.25rem;
+}
+
+.practical .steps li,
+.practical .ticket-body p {
+    font-size: 1rem;
+}
+
+.practical .steps {
+    margin: 0;
+    padding-left: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}

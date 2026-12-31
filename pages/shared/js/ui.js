@@ -308,3 +308,29 @@ export class DurationInput {
         this.input.addEventListener('input', fn)
     }
 }
+
+// ---------- Выбор шрифта текста ----------
+// Шрифты объявлены в fonts.css. Класс меняет переменную --font-main на <html>
+// и добавляет класс font-custom, по которому body применяет этот шрифт.
+// Без выбора (id '') шрифт остаётся таким, каким его выбирает браузер.
+
+export class FontPicker {
+    static OPTIONS = [
+        { id: '', label: 'По умолчанию', family: null },
+        { id: 'onest', label: 'Onest', family: "'Onest', sans-serif" },
+        { id: 'unbounded', label: 'Unbounded', family: "'Unbounded', sans-serif" },
+    ]
+
+    // Применяет шрифт по id и возвращает id, который реально применён.
+    static apply(id, root = document.documentElement) {
+        const option = FontPicker.OPTIONS.find(o => o.id === id)
+        if (!option || !option.family) {
+            root.classList.remove('font-custom')
+            root.style.removeProperty('--font-main')
+            return ''
+        }
+        root.style.setProperty('--font-main', option.family)
+        root.classList.add('font-custom')
+        return option.id
+    }
+}
