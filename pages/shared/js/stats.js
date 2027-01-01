@@ -1,3 +1,6 @@
+// Статистика ответов по вопросам, хранится в localStorage.
+// recordAnswer учитывает ответ, loadStats возвращает все данные, resetStats удаляет статистику.
+
 const KEY = 'stats_v1'
 
 function read() {

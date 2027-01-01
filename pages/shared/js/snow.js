@@ -1,3 +1,6 @@
+// Снегопад содержит частицы, сугробы, снежки и их столкновения. Работает на canvas.
+// Запускается при загрузке страницы, если снег включён в настройках. Значения берутся из snow-config.js.
+
 import { SNOW, STORAGE } from '/shared/js/shared.js'
 import { readJSON, writeJSON } from '/shared/js/utils.js'
 import { snowCfg as cfg } from '/shared/js/snow-config.js'

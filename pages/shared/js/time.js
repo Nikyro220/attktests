@@ -1,5 +1,9 @@
+// Всплывающая подсказка с точным временем для элементов, где оно показано.
+// Подключается при загрузке страницы и работает при наведении мыши.
+
 import { LOCALE, UI, MS } from '/shared/js/shared.js'
 import { formatDHMS } from '/shared/js/utils.js'
+import { Locale } from '/shared/js/locales.js'
 
 const tip = document.createElement('div')
 tip.style.cssText = `
@@ -29,7 +33,7 @@ function getText(el, target) {
         return past ? `${past} ${date}` : date
     }
 
-    return `${el.dataset.label || UI.LABEL_LEFT} ${formatDHMS(diff)}`
+    return `${el.dataset.label || Locale.get(UI.LABEL_LEFT)} ${formatDHMS(diff)}`
 }
 
 function refresh() {

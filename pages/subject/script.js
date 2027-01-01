@@ -2,6 +2,7 @@ import { QuestionModule } from '/shared/js/questions.js'
 import { STORAGE, PATHS, INFINITE_COUNT, INFINITY_SYMBOL } from '/shared/js/shared.js'
 import { byId, escapeHtml, readJSON, writeJSON } from '/shared/js/utils.js'
 import { DurationInput } from '/shared/js/ui.js'
+import { Locale } from '/shared/js/locales.js'
 
 const ALL = 'all'
 const id = new URLSearchParams(location.search).get('id')
@@ -68,7 +69,7 @@ function restoreSelects() {
     }
     if (saved.timeVal) timeSelect.value = saved.timeVal
     if (saved.customTimeText) customTime.input.value = saved.customTimeText
-    else if (saved.customTimeVal) customTime.input.value = parseInt(saved.customTimeVal) + ' мин'
+    else if (saved.customTimeVal) customTime.input.value = parseInt(saved.customTimeVal) + Locale.get('ui.unitMinute')
     syncCount(false)
     syncTime(false)
     customTime.check()
@@ -158,4 +159,4 @@ new QuestionModule(id, { basePath: PATHS.JSON_ROOT }).load()
         renderSubjects(group)
         initCheckboxes()
     })
-    .catch(err => console.error('Ошибка:', err))
+    .catch(err => console.error(Locale.get('ui.error'), err))

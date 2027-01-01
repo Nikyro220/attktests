@@ -1,10 +1,16 @@
+// Окно настроек включает темы, шрифты, размеры, анимации, снег, горячие клавиши, экспорт и импорт.
+// Открывается кнопкой на странице и сохраняет настройки в localStorage под ключами settings_v2 и связанными.
+// Значения применяются сразу, а размеры, которые меняют верстку, применяются по отпусканию ползунка.
+// Значения по умолчанию задаются в вызовах themeRange и sizeRange, boot.js повторяет их до загрузки модуля.
+
 import { SNOW_GROUPS, SNOW_DEFAULTS, snowCfg, setSnow, snowVisible } from '/shared/js/snow-config.js'
 import { FontPicker, wireApply } from '/shared/js/ui.js'
 import { USER_PREFIX, userFontsReady, addUserFont, removeUserFont } from '/shared/js/fonts.js'
 import { DEFAULT_ANSWER_DELAY_S, clamp } from '/shared/js/shared.js'
-import { localStore } from '/shared/js/utils.js'
+import { localStore, hexToRgb, rgbToHex, rgbaToHex, rgbToHsl, hslToRgb } from '/shared/js/utils.js'
 import { KeyBinds, bindLabel, DEFAULT_BINDS, keyLabel, supported as keysSupported } from '/shared/js/keybinds.js'
 import { Locale } from '/shared/js/locales.js'
+import { modal } from '/shared/js/modal.js'
 
 // иконка «сбросить» для всех кнопок сброса, кроме «Сбросить все»; подпись остаётся в title и aria-label
 const RESET_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 4v6h6M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>'
@@ -184,64 +190,10 @@ class Group {
 
 const root = document.documentElement
 
-function hexToRgb(hex) {
-	return {
-		r: parseInt(hex.slice(1, 3), 16),
-		g: parseInt(hex.slice(3, 5), 16),
-		b: parseInt(hex.slice(5, 7), 16)
-	}
-}
 
-function rgbToHex({r, g, b}) {
-	return '#' + [r, g, b].map(n => Math.round(n).toString(16).padStart(2, '0')).join('')
-}
 
-function rgbaToHex({r, g, b, a}) {
-	const alpha = a < 1 ? Math.round(clamp(a, 0, 1)*255).toString(16).padStart(2, '0') : ''
-	return rgbToHex({r, g, b}) + alpha
-}
 
-function rgbToHsl({r, g, b}) {
-	r /= 255
-	g /= 255
-	b /= 255
-	const max = Math.max(r, g, b)
-	const min = Math.min(r, g, b)
-	const l = (max + min) / 2
-	const d = max - min
-	let h = 0
-	let s = 0
 
-	if (d) {
-		s = d / (1 - Math.abs(2*l - 1))
-		if (max === r) h = ((g - b) / d) % 6
-		else if (max === g) h = (b - r) / d + 2
-		else h = (r - g) / d + 4
-		h = (h*60 + 360) % 360
-	}
-
-	return {h: Math.round(h), s: Math.round(s*100), l: Math.round(l*100)}
-}
-
-function hslToRgb({h, s, l}) {
-	s /= 100
-	l /= 100
-	const c = (1 - Math.abs(2*l - 1)) * s
-	const x = c * (1 - Math.abs((h/60) % 2 - 1))
-	const m = l - c / 2
-	let r = 0
-	let g = 0
-	let b = 0
-
-	if (h < 60) [r, g, b] = [c, x, 0]
-	else if (h < 120) [r, g, b] = [x, c, 0]
-	else if (h < 180) [r, g, b] = [0, c, x]
-	else if (h < 240) [r, g, b] = [0, x, c]
-	else if (h < 300) [r, g, b] = [x, 0, c]
-	else [r, g, b] = [c, 0, x]
-
-	return {r: Math.round((r + m)*255), g: Math.round((g + m)*255), b: Math.round((b + m)*255)}
-}
 
 function computedVarRgba(cssVar) {
 	const probe = document.createElement('div')
@@ -342,9 +294,11 @@ const COLOR_KEYS = ['accent', 'bgColor', 'containerColor', 'modalColor', 'textCo
 	'elementColor', 'elementHoverColor', 'borderColor', 'buttonColor', 'buttonTextColor',
 	'correctColor', 'wrongColor', 'unsureColor']
 
-const themeStyle = document.createElement('style')
+// <style> может уже существовать: его добавляет boot.js до первой отрисовки
+const themeStyle = document.getElementById('theme-boot') ?? document.createElement('style')
+themeStyle.id = 'theme-boot'
 themeStyle.textContent = localStore.get(STORAGE_KEYS.THEME_CSS) || ''
-document.head.appendChild(themeStyle)
+if (!themeStyle.isConnected) document.head.appendChild(themeStyle)
 
 function themeCss({type, colors}) {
 	const vars = Object.entries(THEME_VARS).map(([k, v]) => `${v}: ${colors[k]};`)
@@ -439,10 +393,10 @@ async function exportTheme() {
 	if (['#fff', '#ffffff'].includes(colors.buttonText.toLowerCase())) delete colors.buttonText
 
 	const id = themeStore.read().theme
-	let name = 'Стандартная'
+	let name = Locale.get('theme.standard')
 	if (id === 'temp') {
 		const source = tempStore.read().from && await sourceName(tempStore.read().from)
-		name = source ? source.replace(/ custom( \(\d+\))?$/, '') + ' custom' : 'Временная тема'
+		name = source ? source.replace(/ custom( \(\d+\))?$/, '') + ' custom' : Locale.get('theme.temp')
 	} else if (id) name = await sourceName(id) ?? id
 
 	// тип берётся из самой темы (его могли выбрать вручную), а не угадывается по фону
@@ -463,10 +417,10 @@ async function importTheme(file, onSaved) {
 		if (v === undefined && (k === 'modal' || k === 'buttonText')) return false
 		return !isHex(v)
 	})
-	if (bad.length) return alert('Это не файл темы. Нет цвета или неверный формат: ' + bad.join(', '))
+	if (bad.length) return alert(Locale.get('theme.notFile') + bad.join(', '))
 
 	const colors = Object.fromEntries(Object.keys(ALL_VARS()).filter(k => data.colors[k]).map(k => [k, data.colors[k]]))
-	const name = String(data.name ?? '').trim().slice(0, 40) || 'Импортированная тема'
+	const name = String(data.name ?? '').trim().slice(0, 40) || Locale.get('theme.imported')
 	const type = ['dark', 'light'].includes(data.type) ? data.type : themeType(colors)
 	onSaved(saveCustomTheme(name, type, colors))
 }
@@ -475,17 +429,17 @@ function openSaveDialog(onSaved) {
 	const dialog = document.createElement('dialog')
 	dialog.className = 'st-dialog'
 	dialog.innerHTML = `
-		<div class="st-head"><h2 class="accent-color">Сохранить тему</h2></div>
+		<div class="st-head"><h2 class="accent-color">${Locale.get('theme.save')}</h2></div>
 		<div class="st-row st-themes">
-			<input type="text" maxlength="40" placeholder="Название темы">
+			<input type="text" maxlength="40" placeholder="${Locale.get('theme.namePrompt')}">
 			<select>
-				<option value="dark">Тёмная</option>
-				<option value="light">Светлая</option>
+				<option value="dark">${Locale.get('theme.typeDark')}</option>
+				<option value="light">${Locale.get('theme.typeLight')}</option>
 			</select>
 		</div>
 		<div class="st-foot" style="margin-top:1em">
-			<button type="button" class="st-small secondary" data-cancel>Отмена</button>
-			<button type="button" class="st-small" data-ok disabled>Сохранить</button>
+			<button type="button" class="st-small secondary" data-cancel>${Locale.get('ui.cancel')}</button>
+			<button type="button" class="st-small" data-ok disabled>${Locale.get('ui.save')}</button>
 		</div>`
 	const name = dialog.querySelector('input')
 	const type = dialog.querySelector('select')
@@ -602,28 +556,28 @@ userFontsReady.then(() => {
 })
 
 const ANIMATIONS = [
-	{key: 'buttons', label: 'Плавная подсветка кнопок', enabled: true},
-	{key: 'gear', label: 'Задержка при открытии настроек', enabled: false},
-	{key: 'arrow', label: 'Поворот стрелок настроек', enabled: true},
-	{key: 'sections', label: 'Раскрытие разделов настроек', enabled: true},
-	{key: 'timer', label: 'Полоска до следующего вопроса', enabled: true},
-	{key: 'progress', label: 'Плавный прогресс теста', enabled: true},
-	{key: 'rgb', label: 'RGB рамка кнопок', enabled: false},
-	{key: 'glow', label: 'RGB Свечение карточки', enabled: false},
-	{key: 'titles', label: 'RGB заголовки', enabled: false},
-	{key: 'rainbow', label: 'RGB кнопки', enabled: false},
-	{key: 'bg', label: 'RGB переливающийся фон', enabled: false},
-	{key: 'appear', label: 'Появление страницы', enabled: false},
-	{key: 'answers', label: 'Анимации ответов', enabled: false},
-	{key: 'lift', label: 'Кнопки приподнимаются', enabled: false},
-	{key: 'bars', label: 'RGB полоски прогресса', enabled: false},
-	{key: 'question', label: 'Проявление вопроса', enabled: false},
-	{key: 'flip', label: 'Переворот ответов', enabled: false},
-	{key: 'confetti', label: 'Конфетти за правильный ответ', enabled: false},
-	{key: 'ripple', label: 'Волна от нажатия', enabled: false},
-	{key: 'dialog', label: 'Выезд окна настроек', enabled: false},
-	{key: 'pulse', label: 'Пульс таймера в последнюю минуту', enabled: false},
-	{key: 'snow', label: 'Снегопад', enabled: false}
+	{key: 'buttons', label: Locale.get('anim.buttons'), enabled: true},
+	{key: 'gear', label: Locale.get('anim.gear'), enabled: false},
+	{key: 'arrow', label: Locale.get('anim.arrow'), enabled: true},
+	{key: 'sections', label: Locale.get('anim.sections'), enabled: true},
+	{key: 'timer', label: Locale.get('anim.timer'), enabled: true},
+	{key: 'progress', label: Locale.get('anim.progress'), enabled: true},
+	{key: 'rgb', label: Locale.get('anim.rgbBorder'), enabled: false},
+	{key: 'glow', label: Locale.get('anim.glow'), enabled: false},
+	{key: 'titles', label: Locale.get('anim.rgbTitles'), enabled: false},
+	{key: 'rainbow', label: Locale.get('anim.rgbButtons'), enabled: false},
+	{key: 'bg', label: Locale.get('anim.bg'), enabled: false},
+	{key: 'appear', label: Locale.get('anim.appear'), enabled: false},
+	{key: 'answers', label: Locale.get('anim.answers'), enabled: false},
+	{key: 'lift', label: Locale.get('anim.lift'), enabled: false},
+	{key: 'bars', label: Locale.get('anim.rgbBars'), enabled: false},
+	{key: 'question', label: Locale.get('anim.question'), enabled: false},
+	{key: 'flip', label: Locale.get('anim.flip'), enabled: false},
+	{key: 'confetti', label: Locale.get('anim.confetti'), enabled: false},
+	{key: 'ripple', label: Locale.get('anim.ripple'), enabled: false},
+	{key: 'dialog', label: Locale.get('anim.dialog'), enabled: false},
+	{key: 'pulse', label: Locale.get('anim.pulse'), enabled: false},
+	{key: 'snow', label: Locale.get('anim.snow'), enabled: false}
 ]
 
 const animDefault = key => ANIMATIONS.find(a => a.key === key).enabled
@@ -667,7 +621,7 @@ document.head.appendChild(Object.assign(document.createElement('script'), {src: 
 const animationSettings = [
 	new CheckboxSetting({
 		key: 'animAll',
-		label: 'Все анимации',
+		label: Locale.get('anim.all'),
 		get: () => UI_ANIMATIONS.every(a => animEnabled(a.key)),
 		set: v => UI_ANIMATIONS.forEach(a => setAnim(a.key, v))
 	}),
@@ -889,14 +843,14 @@ let limitsDialog = null
 
 const LIMITS_TEXT = {
 	unlock: {
-		title: 'Снять лимиты?',
-		body: 'Мы не ручаемся за лаги, баги, сбои теста, неверные значения и поломку интерфейса. Значения вне допустимых пределов могут работать непредсказуемо.',
-		button: 'Снять лимиты'
+		title: Locale.get('limits.unlockTitle'),
+		body: Locale.get('limits.unlockText'),
+		button: Locale.get('limits.unlockButton')
 	},
 	lock: {
-		title: 'Вернуть лимиты?',
-		body: 'Значения, которые вышли за допустимые пределы, будут сброшены к стандартным. Значения в пределах останутся без изменений.',
-		button: 'Вернуть лимиты'
+		title: Locale.get('limits.restoreTitle'),
+		body: Locale.get('limits.restoreText'),
+		button: Locale.get('limits.restoreButton')
 	}
 }
 
@@ -923,9 +877,9 @@ function openLimitsConfirm(mode) {
 				<h2 class="wrong-color" data-title></h2>
 			</div>
 			<p data-body></p>
-			<label class="st-check"><input type="checkbox" data-understand> Я понимаю, на что подписываюсь</label>
+			<label class="st-check"><input type="checkbox" data-understand> ${Locale.get('limits.understand')}</label>
 			<div class="st-foot">
-				<button type="button" class="st-small secondary" data-cancel>Отмена</button>
+				<button type="button" class="st-small secondary" data-cancel>${Locale.get('ui.cancel')}</button>
 				<button type="button" class="st-small danger" data-confirm disabled></button>
 			</div>`
 		const box = limitsDialog.querySelector('[data-understand]')
@@ -970,11 +924,11 @@ function buildColorField(setting) {
 	wrap.className = 'st-row st-color'
 	wrap.innerHTML = `
 		<div class="st-color-line">
-			<input type="color" data-picker title="Выбрать цвет">
+			<input type="color" data-picker title="${Locale.get('color.pick')}">
 			<span class="st-color-name">${setting.label}</span>
 			<input type="text" class="st-hex" data-hex spellcheck="false">
-			<button type="button" class="st-small secondary st-icon-btn st-reset" data-reset title="Сбросить" aria-label="Сбросить">${RESET_ICON}</button>
-			<button type="button" class="st-small secondary st-toggle" data-toggle title="Слайдеры"><span class="st-arrow"></span></button>
+			<button type="button" class="st-small secondary st-icon-btn st-reset" data-reset title="${Locale.get('ui.reset')}" aria-label="${Locale.get('ui.reset')}">${RESET_ICON}</button>
+			<button type="button" class="st-small secondary st-toggle" data-toggle title="${Locale.get('color.sliders')}"><span class="st-arrow"></span></button>
 		</div>
 		<div class="st-color-details" data-details hidden>
 			<input type="text" class="st-hex st-fmt" data-fmt spellcheck="false">
@@ -1165,27 +1119,34 @@ function arrowKeys(panel, search, items, current, pick) {
 	})
 }
 
-// Меню шрифтов устроено как меню тем: поиск, разделы, свои шрифты с удалением
-function buildFontPicker() {
+// Каркас меню шрифтов и тем: раскрывающаяся секция, поиск и кнопка «По умолчанию»
+function createPickerShell(onPickDefault) {
 	const wrap = document.createElement('details')
 	wrap.className = 'st-sec st-themes'
 	const toggle = document.createElement('summary')
 	const panel = document.createElement('div')
-	const search = Object.assign(document.createElement('input'), {type: 'text', placeholder: 'Поиск…', spellcheck: false, autocomplete: 'off'})
+	const search = Object.assign(document.createElement('input'), {type: 'text', placeholder: Locale.get('ui.search'), spellcheck: false, autocomplete: 'off'})
 	const box = document.createElement('div')
 	box.className = 'st-theme-list'
-	const base = smallButton('По умолчанию', () => pick(''))
+	const base = smallButton(Locale.get('ui.default'), onPickDefault)
 	base.dataset.id = ''
-	const file = Object.assign(document.createElement('input'), {type: 'file', accept: '.woff2,.woff,.ttf,.otf', hidden: true})
-	const add = smallButton('Импортировать шрифт', () => file.click())
-	panel.append(search, base, box, add, file)
+	panel.append(search, base, box)
 	wrap.append(toggle, panel)
+	return {wrap, toggle, panel, search, box, base}
+}
+
+// Меню шрифтов устроено как меню тем: поиск, разделы, свои шрифты с удалением
+function buildFontPicker() {
+	const {wrap, toggle, panel, search, box, base} = createPickerShell(() => pick(''))
+	const file = Object.assign(document.createElement('input'), {type: 'file', accept: '.woff2,.woff,.ttf,.otf', hidden: true})
+	const add = smallButton(Locale.get('font.import'), () => file.click())
+	panel.append(add, file)
 
 	let value = ''
 	const open = new Set()
 
 	const label = () => {
-		toggle.textContent = 'Шрифт: ' + (value ? FontPicker.all().find(o => o.id === value)?.label ?? 'стандартный' : 'стандартный')
+		toggle.textContent = Locale.get('font.label') + (value ? FontPicker.all().find(o => o.id === value)?.label ?? Locale.get('font.standard') : Locale.get('font.standard'))
 	}
 	const mark = () => panel.querySelectorAll('button[data-id]').forEach(b => b.classList.toggle('active', b.dataset.id === value))
 	const pick = id => {
@@ -1204,19 +1165,19 @@ function buildFontPicker() {
 		const row = document.createElement('div')
 		row.className = 'st-theme-own'
 		const del = smallButton('', async () => {
-			if (!confirm(`Удалить шрифт «${o.label}»?`)) return
+			if (!await modal.confirm({message: Locale.get('confirm.deleteFont', {name: o.label}), okText: Locale.get('ui.delete'), danger: true})) return
 			try {
 				await removeUserFont(o.label)
 			} catch {
-				return alert('Не получилось удалить шрифт')
+				return alert(Locale.get('font.deleteFailed'))
 			}
 			if (value === o.id) pick('')
 			render()
 		})
 		del.classList.add('st-theme-del')
 		del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg>'
-		del.title = 'Удалить шрифт'
-		del.setAttribute('aria-label', 'Удалить шрифт ' + o.label)
+		del.title = Locale.get('font.delete')
+		del.setAttribute('aria-label', Locale.get('font.delete') + ' ' + o.label)
 		row.append(btn, del)
 		return row
 	}
@@ -1227,7 +1188,7 @@ function buildFontPicker() {
 		det.open = open.has(title)
 		const head = document.createElement('summary')
 		head.textContent = title
-		const empty = Object.assign(document.createElement('p'), {className: 'muted-color', textContent: 'Здесь будут импортированные шрифты'})
+		const empty = Object.assign(document.createElement('p'), {className: 'muted-color', textContent: Locale.get('font.empty')})
 		det.append(head, ...(items.length ? items.map(item) : [empty]))
 		det.addEventListener('toggle', () => det.open ? open.add(title) : open.delete(title))
 		animateSection(det)
@@ -1243,11 +1204,11 @@ function buildFontPicker() {
 				.filter(x => x.score !== null)
 				.sort((a, b) => b.score - a.score)
 			box.replaceChildren(...found.map(x => item(x.o)))
-			if (!found.length) box.textContent = 'Ничего не найдено'
+			if (!found.length) box.textContent = Locale.get('search.empty')
 		} else {
 			box.replaceChildren(
-				section('Пользовательские', all.filter(o => o.id.startsWith(USER_PREFIX))),
-				section('Стандартные', all.filter(o => !o.id.startsWith(USER_PREFIX))))
+				section(Locale.get('section.custom'), all.filter(o => o.id.startsWith(USER_PREFIX))),
+				section(Locale.get('section.standard'), all.filter(o => !o.id.startsWith(USER_PREFIX))))
 		}
 		mark()
 	}
@@ -1269,7 +1230,7 @@ function buildFontPicker() {
 		if (!chosen) return
 		try {
 			const name = await addUserFont(chosen)
-			open.add('Пользовательские')
+			open.add(Locale.get('section.custom'))
 			search.value = ''
 			pick(USER_PREFIX + name)
 			render()
@@ -1280,7 +1241,7 @@ function buildFontPicker() {
 
 	animateSection(wrap, () => {
 		open.clear()
-		open.add(value.startsWith(USER_PREFIX) ? 'Пользовательские' : 'Стандартные')
+		open.add(value.startsWith(USER_PREFIX) ? Locale.get('section.custom') : Locale.get('section.standard'))
 		search.value = ''
 		render()
 	})
@@ -1302,21 +1263,7 @@ function buildFontPicker() {
 }
 
 function buildThemePicker() {
-	const wrap = document.createElement('details')
-	wrap.className = 'st-sec st-themes'
-	const toggle = document.createElement('summary')
-	const panel = document.createElement('div')
-	const search = document.createElement('input')
-	search.type = 'text'
-	search.placeholder = 'Поиск…'
-	search.spellcheck = false
-	search.autocomplete = 'off'
-	const box = document.createElement('div')
-	box.className = 'st-theme-list'
-	const base = smallButton('По умолчанию', () => pick(''))
-	base.dataset.id = ''
-	panel.append(search, base, box)
-	wrap.append(toggle, panel)
+	const {wrap, toggle, panel, search, box, base} = createPickerShell(() => pick(''))
 
 	// прокручиваем только сам список: scrollIntoView сдвигал бы и секцию, пока она раскрывается
 	const showActive = () => {
@@ -1344,11 +1291,11 @@ function buildThemePicker() {
 
 	const customs = () => Object.entries(customStore.read()).map(([id, t]) => ({id: 'custom:' + id, name: t.name, type: customType(t)}))
 	const nameOf = id => {
-		if (!id) return 'стандартная'
-		if (id === 'temp') return 'временная'
+		if (!id) return Locale.get('theme.kindStandard')
+		if (id === 'temp') return Locale.get('theme.kindTemp')
 		return [...list, ...customs()].find(t => t.id === id)?.name ?? id
 	}
-	const label = () => { toggle.textContent = 'Тема: ' + nameOf(value) }
+	const label = () => { toggle.textContent = Locale.get('theme.prefix') + nameOf(value) }
 
 	const pick = id => {
 		selected = id
@@ -1364,9 +1311,9 @@ function buildThemePicker() {
 
 	// какие группы раскрыть, чтобы была видна выбранная тема
 	const groupsOf = id => {
-		if (id === 'temp') return ['Кастомные']
+		if (id === 'temp') return [Locale.get('section.customThemes')]
 		const own = customs().find(t => t.id === id)
-		if (own) return ['Кастомные', 'custom-' + own.type]
+		if (own) return [Locale.get('section.customThemes'), 'custom-' + own.type]
 		return [list.find(t => t.id === id)?.group]
 	}
 	const mark = () => panel.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.id === selected))
@@ -1382,14 +1329,14 @@ function buildThemePicker() {
 		const del = smallButton('', () => remove(t))
 		del.classList.add('st-theme-del')
 		del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg>'
-		del.title = 'Удалить тему'
-		del.setAttribute('aria-label', 'Удалить тему ' + t.name)
+		del.title = Locale.get('theme.delete')
+		del.setAttribute('aria-label', Locale.get('theme.delete') + ' ' + t.name)
 		row.append(btn, del)
 		return row
 	}
 
-	const remove = t => {
-		if (!confirm(`Удалить тему «${t.name}»?`)) return
+	const remove = async t => {
+		if (!await modal.confirm({message: Locale.get('confirm.deleteTheme', {name: t.name}), okText: Locale.get('ui.delete'), danger: true})) return
 		const all = customStore.read()
 		delete all[t.id.slice(7)]
 		customStore.write(all)
@@ -1407,7 +1354,7 @@ function buildThemePicker() {
 				.filter(x => x.score !== null)
 				.sort((a, b) => b.score - a.score)
 			box.replaceChildren(...found.map(x => item(x.t)))
-			if (!found.length) box.textContent = 'Ничего не найдено'
+			if (!found.length) box.textContent = Locale.get('search.empty')
 		} else {
 			const section = (key, title, ...children) => {
 				const det = document.createElement('details')
@@ -1420,14 +1367,14 @@ function buildThemePicker() {
 				animateSection(det)
 				return det
 			}
-			const empty = () => Object.assign(document.createElement('p'), {className: 'muted-color', textContent: 'Загрузите тему из файла или создайте свою'})
+			const empty = () => Object.assign(document.createElement('p'), {className: 'muted-color', textContent: Locale.get('theme.empty')})
 			// пока ручных правок нет, кнопка не выбирает тему, а раскрывает «Пусто»
-			let temp = [item({id: 'temp', name: 'Временная тема'})]
+			let temp = [item({id: 'temp', name: Locale.get('theme.temp')})]
 			if (!tempStore.read().colors) {
 				const note = empty()
-				note.textContent = 'Измените любой цвет, и здесь появится временная тема'
+				note.textContent = Locale.get('theme.tempHint')
 				note.hidden = true
-				const btn = smallButton('Временная тема', () => { note.hidden = !note.hidden })
+				const btn = smallButton(Locale.get('theme.temp'), () => { note.hidden = !note.hidden })
 				btn.dataset.empty = ''
 				temp = [btn, note]
 			}
@@ -1436,10 +1383,10 @@ function buildThemePicker() {
 				return found.length ? found.map(item) : [empty()]
 			}
 			box.replaceChildren(
-				section('Кастомные', 'Кастомные', ...temp,
-					section('custom-dark', 'Тёмные', ...own('dark')),
-					section('custom-light', 'Светлые', ...own('light'))),
-				...['Тёмные', 'Светлые', 'Контрастные'].map(title =>
+				section(Locale.get('section.customThemes'), Locale.get('section.customThemes'), ...temp,
+					section('custom-dark', Locale.get('section.dark'), ...own('dark')),
+					section('custom-light', Locale.get('section.light'), ...own('light'))),
+				...[Locale.get('section.dark'), Locale.get('section.light'), Locale.get('section.contrast')].map(title =>
 					section(title, title, ...list.filter(t => t.group === title).map(item)))
 			)
 		}
@@ -1470,7 +1417,7 @@ function buildThemePicker() {
 			list = data
 			label()
 		})
-		.catch(err => console.error('Темы не загрузились:', err))
+		.catch(err => console.error(Locale.get('theme.loadFailed'), err))
 	label()
 	return wrap
 }
@@ -1503,7 +1450,7 @@ function buildField(setting) {
 		row.append(setting.label, input)
 	} else if (setting.type === 'select') {
 		input = buildThemePicker()
-		const save = smallButton('Сохранить тему', () => openSaveDialog(id => {
+		const save = smallButton(Locale.get('theme.save'), () => openSaveDialog(id => {
 			setting.write(id)
 			refresh()
 		}))
@@ -1520,22 +1467,15 @@ function buildField(setting) {
 		})
 		const files = document.createElement('div')
 		files.className = 'st-theme-files'
-		const iconButton = (title, path, onClick) => {
-			const btn = smallButton('', onClick)
-			btn.title = title
-			btn.setAttribute('aria-label', title)
-			btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
-			return btn
-		}
 		files.append(save,
-			iconButton('Экспорт темы в файл', 'M12 4v11M7 10l5 5 5-5M5 20h14', exportTheme),
-			iconButton('Импорт темы из файла', 'M12 15V4M7 9l5-5 5 5M5 20h14', () => picker.click()),
+			iconButton(Locale.get('theme.export'), ICON_EXPORT, exportTheme),
+			iconButton(Locale.get('theme.import'), ICON_IMPORT, () => picker.click()),
 			picker)
 		row.append(input, files)
 	} else {
 		const head = document.createElement('div')
 		head.className = 'st-label'
-		head.innerHTML = `<span>${setting.label}</span><output></output><button type="button" class="st-small secondary st-icon-btn st-reset" title="Сбросить" aria-label="Сбросить">${RESET_ICON}</button>`
+		head.innerHTML = `<span>${setting.label}</span><output></output><button type="button" class="st-small secondary st-icon-btn st-reset" title="${Locale.get('ui.reset')}" aria-label="${Locale.get('ui.reset')}">${RESET_ICON}</button>`
 		output = head.querySelector('output')
 		resetBtn = head.querySelector('button')
 
@@ -1591,7 +1531,7 @@ function buildField(setting) {
 function refresh() {
 	if (limitsBtn) {
 		const unlocked = limitsUnlocked()
-		limitsBtn.textContent = unlocked ? 'Вернуть лимиты' : 'Снять лимиты'
+		limitsBtn.textContent = unlocked ? Locale.get('limits.restoreButton') : Locale.get('limits.unlockButton')
 	}
 	if (snowSection) snowSection.style.display = animEnabled('snow') || document.body.hasAttribute('data-sandbox') ? '' : 'none'
 	updateSnowVisibility()
@@ -1674,7 +1614,7 @@ async function readJsonFile(file) {
 	try {
 		return JSON.parse(await file.text())
 	} catch (e) {
-		alert('Файл не удалось прочитать: это не JSON.')
+		alert(Locale.get('file.readFailed'))
 		return null
 	}
 }
@@ -1682,6 +1622,20 @@ async function readJsonFile(file) {
 const isRgba = c => !!c && typeof c === 'object'
 	&& ['r', 'g', 'b'].every(k => Number.isFinite(c[k]) && c[k] >= 0 && c[k] <= 255)
 	&& Number.isFinite(c.a) && c.a >= 0 && c.a <= 1
+
+// Иконки экспорта и импорта, общие для настроек и тем
+const ICON_EXPORT = 'M12 4v11M7 10l5 5 5-5M5 20h14'
+const ICON_IMPORT = 'M12 15V4M7 9l5-5 5 5M5 20h14'
+
+// Кнопка-иконка: подпись только в title и aria-label. extraClass добавляет класс, например st-icon
+function iconButton(title, path, onClick, extraClass = '') {
+	const btn = smallButton('', onClick)
+	if (extraClass) btn.classList.add(extraClass)
+	btn.title = title
+	btn.setAttribute('aria-label', title)
+	btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
+	return btn
+}
 
 function smallButton(label, onClick) {
 	const btn = document.createElement('button')
@@ -1720,7 +1674,7 @@ async function importSettings(file) {
 	const data = await readJsonFile(file)
 	if (!data) return
 	if (data.format !== 'attk-settings' || data.version !== 1 || !data.values || typeof data.values !== 'object') {
-		return alert('Это не файл настроек ATTK.')
+		return alert(Locale.get('file.notSettings'))
 	}
 	const settings = allSettings().filter(s => !COLOR_KEYS.includes(s.key) && s.key !== 'theme' && s.key !== 'language')
 	const known = new Map(settings.map(s => [s.key, s]))
@@ -1746,7 +1700,7 @@ async function importSettings(file) {
 	}
 	FontPicker.apply(themeStore.read().font || '')
 	refresh()
-	if (skipped.length) alert('Настройки загружены. Пропущены некорректные значения: ' + skipped.join(', '))
+	if (skipped.length) alert(Locale.get('settings.imported') + skipped.join(', '))
 }
 
 function makeFilePicker(onFile) {
@@ -1767,17 +1721,9 @@ function buildTransferButtons() {
 	const picker = makeFilePicker(importSettings)
 	const wrap = document.createElement('div')
 	wrap.className = 'st-head-actions'
-	const iconButton = (title, path, onClick) => {
-		const btn = smallButton('', onClick)
-		btn.classList.add('st-icon')
-		btn.title = title
-		btn.setAttribute('aria-label', title)
-		btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
-		return btn
-	}
 	wrap.append(
-		iconButton('Экспорт настроек в файл', 'M12 4v11M7 10l5 5 5-5M5 20h14', () => exportSettings()),
-		iconButton('Импорт настроек из файла', 'M12 15V4M7 9l5-5 5 5M5 20h14', () => picker.click()),
+		iconButton(Locale.get('settings.export'), ICON_EXPORT, () => exportSettings(), 'st-icon'),
+		iconButton(Locale.get('settings.import'), ICON_IMPORT, () => picker.click(), 'st-icon'),
 		picker
 	)
 	return wrap
@@ -1856,15 +1802,15 @@ function buildModal() {
 		</div>
 		<div class="st-body" data-body></div>
 		<div class="st-preview">
-			<p class="muted-color" style="font-size:0.85em;text-transform:uppercase">Пример</p>
-			<h1 class="accent-color">Заголовок h1</h1>
-			<h2 class="accent-color">Заголовок h2</h2>
-			<p>Обычный текст страницы с <span class="accent-color">акцентом</span>.</p>
-			<div class="st-chip neutral">Вариант ответа</div>
-			<div class="st-chip ok">Правильный ответ</div>
-			<div class="st-chip bad">Неправильный ответ</div>
-			<div class="st-chip unsure">Несколько одинаковых правильных ответов</div>
-			<button type="button">Кнопка</button>
+			<p class="muted-color" style="font-size:0.85em;text-transform:uppercase">${Locale.get('preview.sample')}</p>
+			<h1 class="accent-color">${Locale.get('preview.h1')}</h1>
+			<h2 class="accent-color">${Locale.get('preview.h2')}</h2>
+			<p>${Locale.get('preview.text')}<span class="accent-color">${Locale.get('preview.accent')}</span>.</p>
+			<div class="st-chip neutral">${Locale.get('preview.option')}</div>
+			<div class="st-chip ok">${Locale.get('preview.correct')}</div>
+			<div class="st-chip bad">${Locale.get('preview.wrong')}</div>
+			<div class="st-chip unsure">${Locale.get('preview.duplicate')}</div>
+			<button type="button">${Locale.get('preview.button')}</button>
 		</div>
 		<div class="st-foot" style="margin-top:1em">
 			<button type="button" class="st-small secondary" data-reset-all>${Locale.get('ui.resetAll')}</button>
@@ -1897,7 +1843,9 @@ function buildModal() {
 	dialog.querySelectorAll('[data-close]').forEach(b => {
 		b.addEventListener('click', () => dialog.close())
 	})
-	dialog.querySelector('[data-reset-all]').addEventListener('click', () => confirm(Locale.get('ui.resetAllConfirm')) && resetAll())
+	dialog.querySelector('[data-reset-all]').addEventListener('click', async () => {
+		if (await modal.confirm({message: Locale.get('ui.resetAllConfirm'), okText: Locale.get('ui.reset'), danger: true})) resetAll()
+	})
 	// dialog.addEventListener('click', e => {
 	//	 if (e.target === dialog) dialog.close()
 	// })
@@ -1955,7 +1903,7 @@ function init() {
 
 	document.querySelectorAll('[data-open-settings]').forEach(b => {
 		b.classList.add('gear')
-		b.setAttribute('aria-label', 'Настройки')
+		b.setAttribute('aria-label', Locale.get('settings.title'))
 	})
 
 	window.openSettings = () => {

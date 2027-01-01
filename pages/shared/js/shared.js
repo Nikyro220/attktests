@@ -1,3 +1,12 @@
+// Константы приложения и несколько простых функций.
+// Версия, язык дат, пути и ключи хранилища включают VERSION, LOCALE, PATHS и STORAGE.
+// Единицы времени в миллисекундах содержатся в MS.
+// Ограничения и обозначения включают INFINITE_COUNT и INFINITY_SYMBOL.
+// Значения по умолчанию включают DEFAULT_TEST_COUNT, DEFAULT_EXAM_MINUTES и DEFAULT_ANSWER_DELAY_S.
+// Настройки поиска включают DEFAULT_SEARCH_PRECISION, SEARCH_DEBOUNCE_MS и MIN_MATCH_CHARS.
+// Параметры снега и интерфейса содержатся в SNOW и UI.
+// Простые функции включают clamp, который ограничивает число диапазоном, и pad2, который дополняет число нулём до двух знаков.
+
 export const VERSION = 3
 export const LOCALE = 'ru-RU'
 
@@ -41,10 +50,10 @@ export const SNOW = {
 }
 
 export const UI = {
-    FINISHED: 'Тест завершён',
-    TIME_UP: 'Время вышло - экзамен закончен',
-    NOT_FOUND: 'Ничего не найдено',
-    LABEL_LEFT: 'Осталось:',
+    FINISHED: 'test.finished',
+    TIME_UP: 'test.timeUp',
+    NOT_FOUND: 'search.empty',
+    LABEL_LEFT: 'time.left',
     CONFETTI_COUNT: 40
 }
 

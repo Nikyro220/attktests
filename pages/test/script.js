@@ -1,6 +1,8 @@
 import { KeyBinds } from '/shared/js/keybinds.js'
 import { QuestionModule } from '/shared/js/questions.js'
 import { recordAnswer } from '/shared/js/stats.js'
+import { modal } from '/shared/js/modal.js'
+import { Locale } from '/shared/js/locales.js'
 import { QuestionView, ProgressBar, TimerBar, Hint } from '/shared/js/ui.js'
 import {
     STORAGE, PATHS, INFINITE_COUNT, INFINITY_SYMBOL, DEFAULT_TEST_COUNT,
@@ -167,7 +169,7 @@ function clearNextTimer() {
 }
 
 function updateWrongBtn() {
-    wrongBtn.textContent = `Повторить проблемные вопросы (${wrongQuestions.length})`
+    wrongBtn.textContent = Locale.get('test.retryWrong', {count: wrongQuestions.length})
     wrongBtn.hidden = !!currentQuestion || !wrongQuestions.length || isSingle
 }
 
@@ -178,13 +180,13 @@ function renderReview() {
     if (!mistakes.length) return
 
     const line = (tag, text, className) => Object.assign(document.createElement(tag), { textContent: text, className })
-    box.append(line('h2', `Разбор ошибок (${mistakes.length})`, 'accent-color'))
+    box.append(line('h2', Locale.get('test.review', {count: mistakes.length}), 'accent-color'))
     for (const m of mistakes) {
         const item = line('div', '', 'stack gap-sm element-bg regular-border review-item')
         item.append(
             line('p', m.q, 'wrap'),
-            line('p', 'Ваш ответ: ' + m.chosen, 'wrong-bg wrong-border wrong-color review-answer wrap'),
-            line('p', 'Правильно: ' + m.correct, 'correct-bg correct-border correct-color review-answer wrap')
+            line('p', Locale.get('test.yourAnswer') + m.chosen, 'wrong-bg wrong-border wrong-color review-answer wrap'),
+            line('p', Locale.get('test.correctAnswer') + m.correct, 'correct-bg correct-border correct-color review-answer wrap')
         )
         box.append(item)
     }
@@ -283,7 +285,7 @@ for (let i = 1; i <= 5; i++) {
 function updateStats() {
     const pct = totalAnswered ? Math.round(correctCount / totalAnswered * 100) : 0
     const wrong = totalAnswered - correctCount
-    const summary = `Правильных ${correctCount}, Неправильных ${wrong}, Точность ${pct}%`
+    const summary = Locale.get('test.summary', {correct: correctCount, wrong, pct})
 
     if (isInfinite()) {
         progress.set(totalAnswered ? correctCount / totalAnswered : 0)
@@ -314,7 +316,7 @@ function resetCounters() {
 
 function showFinished() {
     stopExam(true)
-    qEl.textContent = UI.FINISHED
+    qEl.textContent = Locale.get(UI.FINISHED)
     themeEl.textContent = ''
     answersEl.innerHTML = ''
     view = null
@@ -470,7 +472,7 @@ function restoreState() {
         renderAnswers(currentQuestion)
         byId('finishBtn').hidden = false
     } else {
-        qEl.textContent = UI.FINISHED
+        qEl.textContent = Locale.get(UI.FINISHED)
         renderReview()
     }
 
@@ -546,30 +548,30 @@ function finishTest(title) {
     const total = isInfinite() ? totalAnswered : totalCount
     showFinished()
     qEl.textContent = title
-    resultEl.textContent = `Итог: ${correctCount} из ${total}, без ответа: ${total - totalAnswered}`
+    resultEl.textContent = Locale.get('test.result', {correct: correctCount, total, skipped: total - totalAnswered})
 }
 
-const endExam = () => finishTest(UI.TIME_UP)
+const endExam = () => finishTest(Locale.get(UI.TIME_UP))
 
 
-const HINT_TEXT = 'Удерживайте палец, мышь или пробел, чтобы остановить переход к следующему вопросу. '
-    + '1–5 выбирают ответ, Enter пропускает паузу, R перезапускает. Скорость появления следующего вопроса перенесена в '
-    + '«Настройки» → раздел «Прочее» → «Пауза перед следующим вопросом».'
-
+// Текст подсказки собирается при показе, чтобы брать строку из текущего языка
+function hintText() {
+    return Locale.get('test.hintHold') + Locale.get('test.hintKeys') + Locale.get('test.hintSettings')
+}
 function showHint() {
-    new Hint(HINT_TEXT).show()
+    new Hint(hintText()).show()
 }
 
 // ---------- Инициализация ----------
 
-byId('finishBtn').addEventListener('click', () => {
-    if (confirm('Завершить тест и перейти к разбору ошибок?')) finishTest(UI.FINISHED)
+byId('finishBtn').addEventListener('click', async () => {
+    if (await modal.confirm({message: Locale.get('confirm.finish'), okText: Locale.get('ui.finish')})) finishTest(Locale.get(UI.FINISHED))
 })
 byId('restartBtn').addEventListener('click', restartTest)
 confirmBtn.addEventListener('click', () => { if (view?.pending) pickAnswer(view.pending) })
 byId('wrongBtn').addEventListener('click', restartWrong)
-byId('quitBtn').addEventListener('click', () => {
-    if (totalAnswered && currentQuestion && !confirm('Выйти из теста? Прогресс не сохранится.')) return
+byId('quitBtn').addEventListener('click', async () => {
+    if (totalAnswered && currentQuestion && !await modal.confirm({message: Locale.get('confirm.quit'), okText: Locale.get('ui.exit'), danger: true})) return
     location.href = '../subject/?id=' + id
 })
 
@@ -592,4 +594,4 @@ new QuestionModule(id, { basePath: PATHS.JSON_REL }).load()
         showHint()
         startExam(false)
     })
-    .catch(err => console.error('Ошибка:', err))
+    .catch(err => console.error(Locale.get('ui.error'), err))

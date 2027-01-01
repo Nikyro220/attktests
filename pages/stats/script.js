@@ -2,6 +2,7 @@ import { loadStats, resetStats } from '/shared/js/stats.js'
 import { byId, escapeHtml } from '/shared/js/utils.js'
 import { PctBar } from '/shared/js/ui.js'
 import { Locale } from '/shared/js/locales.js'
+import { modal } from '/shared/js/modal.js'
 
 const $subject = byId('subjectSelect')
 const $topic = byId('topicSelect')
@@ -182,8 +183,8 @@ $repeatVisible.addEventListener('click', () => {
     location.href = '/test/?' + query
 })
 
-$reset.addEventListener('click', () => {
-    if (!confirm(Locale.get('stats.resetConfirm'))) return
+$reset.addEventListener('click', async () => {
+    if (!await modal.confirm({message: Locale.get('stats.resetConfirm'), okText: Locale.get('ui.reset'), danger: true})) return
     resetStats()
     reload()
 })

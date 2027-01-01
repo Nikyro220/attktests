@@ -1,3 +1,5 @@
+// Выводит версию и номер сборки в элементы с идентификатором versionBadge.
+
 import { BUILD, UPDATED_AT } from '/shared/js/build-info.js'
 import { VERSION, pad2 } from '/shared/js/shared.js'
 

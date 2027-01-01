@@ -1,3 +1,10 @@
+// Общие утилиты проекта.
+// Перемешивание и случайные числа включают shuffle, randomSeed и mulberry32.
+// Доступ к DOM и режимам анимации включает byId и animOn.
+// Время и текст включают debounce, formatClock, formatDHMS, escapeHtml и highlight.
+// Хранилище с защитой от ошибок включает readJSON, writeJSON, removeKey, isReload, Store, localStore и sessionStore.
+// Перевод цветов между HEX, RGB и HSL включает hexToRgb, rgbToHex, rgbaToHex, rgbToHsl и hslToRgb.
+
 import { MS, pad2 } from '/shared/js/shared.js'
 
 export function shuffle(arr, rng = Math.random) {
@@ -136,3 +143,64 @@ export class Store {
 
 export const localStore = new Store(() => localStorage)
 export const sessionStore = new Store(() => sessionStorage)
+
+// ---------- Цвет: перевод между HEX, RGB и HSL ----------
+
+export function hexToRgb(hex) {
+	return {
+		r: parseInt(hex.slice(1, 3), 16),
+		g: parseInt(hex.slice(3, 5), 16),
+		b: parseInt(hex.slice(5, 7), 16)
+	}
+}
+
+export function rgbToHex({r, g, b}) {
+	return '#' + [r, g, b].map(n => Math.round(n).toString(16).padStart(2, '0')).join('')
+}
+
+export function rgbaToHex({r, g, b, a}) {
+	const alpha = a < 1 ? Math.round(clamp(a, 0, 1)*255).toString(16).padStart(2, '0') : ''
+	return rgbToHex({r, g, b}) + alpha
+}
+
+export function rgbToHsl({r, g, b}) {
+	r /= 255
+	g /= 255
+	b /= 255
+	const max = Math.max(r, g, b)
+	const min = Math.min(r, g, b)
+	const l = (max + min) / 2
+	const d = max - min
+	let h = 0
+	let s = 0
+
+	if (d) {
+		s = d / (1 - Math.abs(2*l - 1))
+		if (max === r) h = ((g - b) / d) % 6
+		else if (max === g) h = (b - r) / d + 2
+		else h = (r - g) / d + 4
+		h = (h*60 + 360) % 360
+	}
+
+	return {h: Math.round(h), s: Math.round(s*100), l: Math.round(l*100)}
+}
+
+export function hslToRgb({h, s, l}) {
+	s /= 100
+	l /= 100
+	const c = (1 - Math.abs(2*l - 1)) * s
+	const x = c * (1 - Math.abs((h/60) % 2 - 1))
+	const m = l - c / 2
+	let r = 0
+	let g = 0
+	let b = 0
+
+	if (h < 60) [r, g, b] = [c, x, 0]
+	else if (h < 120) [r, g, b] = [x, c, 0]
+	else if (h < 180) [r, g, b] = [0, c, x]
+	else if (h < 240) [r, g, b] = [0, x, c]
+	else if (h < 300) [r, g, b] = [x, 0, c]
+	else [r, g, b] = [c, 0, x]
+
+	return {r: Math.round((r + m)*255), g: Math.round((g + m)*255), b: Math.round((b + m)*255)}
+}

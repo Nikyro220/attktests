@@ -1,6 +1,10 @@
-// Клавиши: именованные привязки, прямые привязки, комбинации, последовательности и опрос состояния по кадрам.
-// Клавиши задаются через e.code (не зависят от раскладки).
-// Устройства без точного указателя (телефоны) — модуль отключён: все методы ничего не делают.
+// Горячие клавиши, их значения по умолчанию, подписи и перенастройка пользователем.
+// KeyBinds.bindKey назначает действие на клавишу, KeyBinds.bindKeyUp на отпускание клавиши.
+// KeyBinds.bindChord и KeyBinds.bindCombo назначают сочетания клавиш.
+// KeyBinds.onChange вызывает функцию после смены сочетаний, KeyBinds.resetAll возвращает значения по умолчанию.
+// DEFAULT_BINDS хранит значения по умолчанию, bindLabel возвращает подпись действия.
+// normalizeKey и keyLabel готовят сочетание к записи и показу.
+// supported показывает, есть ли у устройства физическая клавиатура, то есть не телефон.
 
 import { localStore } from '/shared/js/utils.js'
 import { Locale } from '/shared/js/locales.js'
@@ -41,7 +45,7 @@ export const DEFAULT_BINDS = {
 export const bindLabel = name => Locale.get('bind.' + name)
 
 const KEY_LABELS = {
-	Space: 'Пробел', Escape: 'Esc', Enter: 'Enter', Backspace: 'Backspace', Delete: 'Delete', Tab: 'Tab',
+	get Space() { return Locale.get('key.space') }, Escape: 'Esc', Enter: 'Enter', Backspace: 'Backspace', Delete: 'Delete', Tab: 'Tab',
 	ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→'
 }
 

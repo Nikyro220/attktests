@@ -1,6 +1,7 @@
 import { QuestionModule } from '/shared/js/questions.js'
 import { STORAGE, PATHS, DEFAULT_SEARCH_PRECISION, SEARCH_DEBOUNCE_MS, MIN_MATCH_CHARS, UI } from '/shared/js/shared.js'
 import { byId, escapeHtml, highlight, readJSON, writeJSON, removeKey, debounce } from '/shared/js/utils.js'
+import { Locale } from '/shared/js/locales.js'
 
 const id = new URLSearchParams(location.search).get('id')
 const SETTINGS_KEY = STORAGE.LOOKUP_PREFIX + id
@@ -159,7 +160,7 @@ function render() {
 
     list.innerHTML = items.length
         ? items.map(r => cardHtml(r.item, r.matches, onlyCorrect)).join('')
-        : `<p class="muted-color h-align-center-inner">${UI.NOT_FOUND}</p>`
+        : `<p class="muted-color h-align-center-inner">${Locale.get(UI.NOT_FOUND)}</p>`
 
     list.scrollTop = 0
 }
@@ -197,6 +198,6 @@ new QuestionModule(id, { basePath: PATHS.JSON_REL, idBase: 1 }).load()
         buildFuse()
         render()
     })
-    .catch(err => console.error('Ошибка:', err))
+    .catch(err => console.error(Locale.get('ui.error'), err))
 
 input.focus()

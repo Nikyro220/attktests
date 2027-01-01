@@ -1,3 +1,10 @@
+import { Locale } from '/shared/js/locales.js'
+// Шрифты, которые пользователь загрузил сам. Файлы лежат в IndexedDB этого браузера.
+// Название шрифта служит и ключом в базе, и частью имени семейства.
+// addUserFont сохраняет шрифт и подключает его, removeUserFont удаляет.
+// userFontNames возвращает имена загруженных шрифтов, userFontsReady становится готовым после загрузки.
+// USER_PREFIX задаёт префикс идентификатора, userFamily возвращает имя семейства для CSS.
+
 // Шрифты, которые пользователь загрузил сам. Файлы лежат в IndexedDB этого браузера.
 // Название шрифта служит и ключом в базе, и частью имени семейства ('user-Название').
 
@@ -35,10 +42,10 @@ export const userFontNames = () => [...faces.keys()].sort((a, b) => a.localeComp
 
 export const userFontsReady = run('readonly', store => store.getAll())
     .then(list => Promise.all(list.map(f => register(f.name, f.data).catch(err => console.error(f.name, err)))))
-    .catch(err => console.error('Свои шрифты не загрузились:', err))
+    .catch(err => console.error(Locale.get('font.loadFailed'), err))
 
 export async function addUserFont(file) {
-    if (file.size > MAX_SIZE) throw new Error('Файл больше 15 МБ')
+    if (file.size > MAX_SIZE) throw new Error(Locale.get('font.tooBig'))
     await userFontsReady
     const base = file.name.replace(/\.[^.]+$/, '').replace(/[_'"\\;{}]+/g, ' ').trim().slice(0, 40) || 'Шрифт'
     let name = base
@@ -48,14 +55,14 @@ export async function addUserFont(file) {
     try {
         await register(name, data.slice(0))
     } catch {
-        throw new Error('Это не файл шрифта или он повреждён')
+        throw new Error(Locale.get('font.invalid'))
     }
     try {
         await run('readwrite', store => store.put({ name, data }))
     } catch {
         document.fonts.delete(faces.get(name))
         faces.delete(name)
-        throw new Error('Браузер не дал сохранить шрифт (мало места или приватный режим)')
+        throw new Error(Locale.get('font.saveFailed'))
     }
     return name
 }

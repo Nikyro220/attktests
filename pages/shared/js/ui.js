@@ -1,8 +1,23 @@
+// Элементы интерфейса для вопросов, полосок, подсказок, полей форм и выбора шрифта.
+// QuestionView отвечает за варианты ответа и умеет mount, pick, choose и update.
+// ProgressBar заполняет полоску плавно через set.
+// TimerBar управляет полоской таймера через start, freeze, resume и reset.
+// Hint показывает подсказку, которая гаснет сама и запоминает, что её не нужно показывать.
+// wireApply применяет значение ползунка сразу или по отпусканию.
+// PctBar рисует процентную полоску для статистики.
+// parseDuration и formatDuration переводят текст вида 10 мин в секунды и обратно.
+// DurationInput добавляет поле времени с проверкой.
+// FontPicker применяется через apply и перечисляет шрифты через all.
+// Функция h создаёт элемент DOM.
+// Поля формы включают textField, textareaField, selectField, checkboxField, radioField, rangeField и durationField. У каждого есть wrap, input, read, set, setError и focus.
+// buildFields собирает набор полей и возвращает root, fields, values, get и clearErrors.
+
 import { FONT_LIST } from '/shared/js/font-list.js'
 import { pad2 } from '/shared/js/shared.js'
 import { USER_PREFIX, userFamily, userFontNames } from '/shared/js/fonts.js'
 import parse from '/shared/js/vendor/parse-duration/index.js'
 import ru from '/shared/js/vendor/parse-duration/locale/ru.js'
+import { Locale } from '/shared/js/locales.js'
 
 // Классы UI-элементов, общие для теста, генератора и статистики.
 // При импорте модуль ничего не трогает в DOM: элементы создаются только при вызове mount / render / show.
@@ -195,7 +210,7 @@ export class Hint {
         const btn = document.createElement('button')
         btn.type = 'button'
         btn.className = 'secondary'
-        btn.textContent = 'Не показывать'
+        btn.textContent = Locale.get('ui.hideHint')
         btn.addEventListener('click', () => {
             localStorage.setItem(Hint.KEY, 'off')
             box.remove()
@@ -305,8 +320,8 @@ export class DurationInput {
 
         this.input.classList.toggle('invalid', bad)
         this.hint.classList.toggle('error', bad)
-        if (bad) this.hint.textContent = 'Не понял время. Примеры: 10 сек, 20 мин, 10000 сек, 2 ч, 01:30:00'
-        else if (ok) this.hint.textContent = `Итого: ${formatDuration(sec)}`
+        if (bad) this.hint.textContent = Locale.get('duration.error')
+        else if (ok) this.hint.textContent = Locale.get('duration.total', {time: formatDuration(sec)})
         else this.hint.textContent = this.defaultHint
         return ok
     }
@@ -339,7 +354,7 @@ if (FONT_LIST.length) {
 
 export class FontPicker {
     static OPTIONS = [
-        { id: '', label: 'По умолчанию', family: null },
+        { id: '', get label() { return Locale.get('ui.default') }, family: null },
         { id: 'onest', label: 'Onest', family: "'Onest', sans-serif" },
         { id: 'unbounded', label: 'Unbounded', family: "'Unbounded', sans-serif" },
         // остальные берутся из папки shared/fonts/custom, список собирает scripts/fonts.mjs
@@ -365,5 +380,218 @@ export class FontPicker {
         root.style.setProperty('--font-main', option.family)
         root.classList.add('font-custom')
         return option.id
+    }
+}
+
+// ---------- Генераторы элементов ----------
+// Создают DOM без вёрстки страницы. Используются в модальных окнах (modal.js), но подходят и для любой страницы.
+
+export function h(tag, attrs = {}, ...children) {
+    const n = document.createElement(tag)
+    for (const [k, v] of Object.entries(attrs)) {
+        if (v === null || v === undefined || v === false) continue
+        if (k === 'text') n.textContent = v
+        else if (k === 'class') n.className = v
+        else n.setAttribute(k, v === true ? '' : String(v))
+    }
+    n.append(...children.filter(c => c !== null && c !== undefined && c !== false))
+    return n
+}
+
+let uidSeq = 0
+const uid = () => 'ui-' + (++uidSeq)
+
+let fieldStyled = false
+function injectFieldStyle() {
+    if (fieldStyled) return
+    fieldStyled = true
+    const s = document.createElement('style')
+    s.textContent = `
+.ui-form { display: flex; flex-direction: column; gap: 0.9em; }
+.ui-field { display: flex; flex-direction: column; gap: 0.35em; min-width: 0; }
+.ui-field > label.ui-label { font-weight: 600; font-size: 0.95em; }
+.ui-field input[type=text], .ui-field input[type=number], .ui-field input[type=password],
+.ui-field input[type=email], .ui-field input[type=url], .ui-field textarea, .ui-field select {
+    width: 100%; box-sizing: border-box; padding: 0.5em 0.7em; border-radius: var(--radius);
+    border: 1px solid var(--border-color); background: var(--element-color); color: var(--text-color); font: inherit;
+}
+.ui-field textarea { min-height: 5em; resize: vertical; }
+.ui-field .invalid { border-color: var(--wrong-color) !important; }
+.ui-check, .ui-radio { display: flex; align-items: center; gap: 0.5em; cursor: pointer; }
+.ui-check input, .ui-radio input { accent-color: var(--accent-color); width: 1.1em; height: 1.1em; margin: 0; flex: none; }
+.ui-range { display: flex; align-items: center; gap: 0.6em; }
+.ui-range input { flex: 1; accent-color: var(--accent-color); }
+.ui-range output { min-width: 3.5em; text-align: right; color: var(--text-muted-color); font-size: 0.9em; }
+.ui-group { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.45em; min-width: 0; }
+.ui-group legend { font-weight: 600; padding: 0; margin-bottom: 0.3em; }
+.ui-hint { margin: 0; font-size: 0.85em; color: var(--text-muted-color); }
+.ui-hint.error { color: var(--wrong-color); }
+.ui-hint[hidden] { display: none; }
+`
+    document.head.append(s)
+}
+
+// Общая обёртка поля: подпись, элемент, подсказка, строка ошибки.
+// Возвращает объект поля: {name, type, wrap, input, hintEl, read(), set(v), setError(msg), focus()}
+function makeField(spec, type, control, input) {
+    injectFieldStyle()
+    const hintEl = h('p', { class: 'ui-hint', text: spec.hint ?? '', hidden: !spec.hint })
+    const errEl = h('p', { class: 'ui-hint error', hidden: true })
+    const wrap = h('div', { class: 'ui-field' }, control, hintEl, errEl)
+    if (spec.label && type !== 'checkbox' && type !== 'radio' && type !== 'range') {
+        wrap.prepend(h('label', { class: 'ui-label', for: input.id, text: spec.label }))
+    }
+    const field = {
+        name: spec.name ?? input.name ?? input.id,
+        type,
+        wrap,
+        input,
+        hintEl,
+        read: () => input.value,
+        set: v => { input.value = v ?? '' },
+        focus: () => input.focus(),
+        setError(msg) {
+            errEl.textContent = msg ?? ''
+            errEl.hidden = !msg
+            input.classList.toggle('invalid', !!msg)
+            input.setAttribute('aria-invalid', msg ? 'true' : 'false')
+        }
+    }
+    return field
+}
+
+// Текст, пароль, e-mail, URL, число
+export function textField(spec = {}) {
+    const input = h('input', {
+        type: spec.inputType ?? 'text',
+        id: uid(),
+        name: spec.name,
+        placeholder: spec.placeholder,
+        maxlength: spec.maxLength,
+        autocomplete: spec.autocomplete ?? 'off',
+        required: spec.required
+    })
+    input.value = spec.value ?? ''
+    if (spec.autofocus) input.dataset.autofocus = ''
+    const f = makeField(spec, 'text', input, input)
+    f.read = () => input.value.trim()
+    return f
+}
+
+export function textareaField(spec = {}) {
+    const ta = h('textarea', { id: uid(), name: spec.name, placeholder: spec.placeholder, maxlength: spec.maxLength, rows: spec.rows ?? 4 })
+    ta.value = spec.value ?? ''
+    if (spec.autofocus) ta.dataset.autofocus = ''
+    const f = makeField(spec, 'textarea', ta, ta)
+    f.read = () => ta.value.trim()
+    return f
+}
+
+// options: ['a', 'b'] или [{value, label}]
+export function selectField(spec = {}) {
+    const sel = h('select', { id: uid(), name: spec.name })
+    for (const o of spec.options ?? []) {
+        const opt = typeof o === 'string' ? { value: o, label: o } : o
+        sel.append(h('option', { value: opt.value, text: opt.label ?? opt.value }))
+    }
+    sel.value = spec.value ?? sel.options[0]?.value ?? ''
+    const f = makeField(spec, 'select', sel, sel)
+    f.read = () => sel.value
+    return f
+}
+
+export function checkboxField(spec = {}) {
+    const input = h('input', { type: 'checkbox', id: uid(), name: spec.name })
+    input.checked = !!spec.checked
+    const label = h('label', { class: 'ui-check', for: input.id }, input, h('span', { text: spec.label ?? '' }))
+    const f = makeField({ ...spec, label: null }, 'checkbox', label, input)
+    f.read = () => input.checked
+    f.set = v => { input.checked = !!v }
+    return f
+}
+
+// options: [{value, label}] или строки, значение - выбранный
+export function radioField(spec = {}) {
+    const name = spec.name ?? uid()
+    const fieldset = h('fieldset', { class: 'ui-group' })
+    if (spec.label) fieldset.append(h('legend', { text: spec.label }))
+    const inputs = (spec.options ?? []).map(o => {
+        const opt = typeof o === 'string' ? { value: o, label: o } : o
+        const input = h('input', { type: 'radio', name, value: opt.value })
+        input.checked = opt.value === spec.value
+        fieldset.append(h('label', { class: 'ui-radio' }, input, h('span', { text: opt.label ?? opt.value })))
+        return input
+    })
+    const f = makeField({ ...spec, label: null }, 'radio', fieldset, inputs[0] ?? fieldset)
+    f.input = inputs[0]
+    f.read = () => inputs.find(i => i.checked)?.value ?? null
+    f.set = v => inputs.forEach(i => { i.checked = i.value === v })
+    f.focus = () => (inputs.find(i => i.checked) ?? inputs[0])?.focus()
+    return f
+}
+
+export function rangeField(spec = {}) {
+    const min = spec.min ?? 0
+    const max = spec.max ?? 100
+    const step = spec.step ?? 1
+    const unit = spec.unit ?? ''
+    const input = h('input', { type: 'range', id: uid(), name: spec.name, min, max, step })
+    input.value = spec.value ?? min
+    const out = h('output', { text: input.value + unit })
+    input.addEventListener('input', () => { out.textContent = input.value + unit })
+    const control = h('div', { class: 'ui-range' }, input, out)
+    const f = makeField({ ...spec, label: null }, 'range', control, input)
+    if (spec.label) f.wrap.prepend(h('label', { class: 'ui-label', for: input.id, text: spec.label }))
+    f.read = () => Number(input.value)
+    f.set = v => { input.value = v; out.textContent = input.value + unit }
+    return f
+}
+
+// Ввод длительности: значение в секундах или null. Проверку берёт на себя DurationInput из этого же файла.
+export function durationField(spec = {}) {
+    const input = h('input', { type: 'text', id: uid(), name: spec.name, placeholder: spec.placeholder ?? Locale.get('duration.placeholder') })
+    input.value = spec.value ?? ''
+    if (spec.autofocus) input.dataset.autofocus = ''
+    const f = makeField({ ...spec, hint: spec.hint ?? Locale.get('duration.hint') }, 'duration', input, input)
+    const dur = new DurationInput(input, f.hintEl)
+    f.duration = dur
+    f.read = () => dur.seconds
+    f.validate = (force = false) => dur.check(force)
+    return f
+}
+
+const FIELD_BUILDERS = {
+    text: textField,
+    textarea: textareaField,
+    select: selectField,
+    checkbox: checkboxField,
+    radio: radioField,
+    range: rangeField,
+    duration: durationField
+}
+
+// Собирает набор полей из описаний: [{type, name, label, ...}]
+// Возвращает {root, fields (Map name -> поле), values(), get(name), clearErrors(), focusFirst()}
+export function buildFields(specs = []) {
+    injectFieldStyle()
+    const root = h('div', { class: 'ui-form' })
+    const fields = new Map()
+    for (const spec of specs) {
+        const build = FIELD_BUILDERS[spec.type ?? 'text']
+        if (!build) throw new Error(Locale.get('error.unknownField', {type: spec.type}))
+        const f = build(spec)
+        fields.set(f.name, f)
+        root.append(f.wrap)
+    }
+    return {
+        root,
+        fields,
+        get: name => fields.get(name) ?? null,
+        values: () => Object.fromEntries([...fields].map(([k, f]) => [k, f.read()])),
+        clearErrors: () => fields.forEach(f => f.setError(null)),
+        focusFirst() {
+            const first = [...fields.values()].find(f => f.focus)
+            first?.focus()
+        }
     }
 }

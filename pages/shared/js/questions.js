@@ -1,4 +1,10 @@
+// Загрузка вопросов из JSON и их представление.
+// QuestionModule загружает вопросы через load, который возвращает QuestionGroup.
+// QuestionGroup умеет getById, filterByTypes, types и shuffled.
+// Question умеет isCorrect, shuffledAnswers и hasDuplicateCorrect.
+
 import { shuffle } from '/shared/js/utils.js'
+import { Locale } from '/shared/js/locales.js'
 
 export class Question {
     constructor(raw, fallbackId = null) {
@@ -66,7 +72,7 @@ export class QuestionModule {
 
     async load() {
         const res = await fetch(this.basePath + this.id + '.json')
-        if (!res.ok) throw new Error(`Не удалось загрузить ${this.id}.json (${res.status})`)
+        if (!res.ok) throw new Error(Locale.get('question.loadError', {file: `${this.id}.json`, status: res.status}))
         const data = await res.json()
         const questions = data.map((raw, idx) => new Question(raw, idx + this.idBase))
         return new QuestionGroup(this.id, questions)
