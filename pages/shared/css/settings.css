@@ -1,6 +1,6 @@
 .st-dialog {
     width: var(--modal-width);
-    min-width: min(320px, 100%);
+    min-width: min(480px, 100%); /* уже этого настройки не помещаются, на телефоне берётся вся ширина */
     max-height: 90vh;
     overflow-y: auto;
     padding: 1.5em;
@@ -42,6 +42,11 @@
     flex-direction: column;
     gap: 0.6em;
     margin: 1em 0;
+}
+
+/* если подпись, число и «Сбросить» не помещаются в строку, они переносятся, а не растягивают окно */
+.st-label {
+    flex-wrap: wrap;
 }
 
 .st-row {
@@ -512,33 +517,40 @@
     stroke-linejoin: round;
 }
 
-/* шапка окна: три кнопки слиты в одну панель */
+/* шапка окна: значки экспорта и импорта, «Закрыть» отдельно справа */
 .st-head:has(.st-head-actions) {
     flex-wrap: wrap;
 }
 
 .st-head-actions {
     flex-wrap: nowrap;
-    gap: 0;
+    align-items: stretch;
     margin-left: auto;
 }
 
 .st-head-actions button {
     padding: 0.55em 1em;
-    border-radius: 0;
 }
 
-.st-head-actions button + input + button,
-.st-head-actions button + button {
-    margin-left: -1px;
+.st-head-actions .st-icon {
+    display: grid;
+    place-items: center;
+    width: 2.8em;
+    padding: 0;
 }
 
-.st-head-actions button:first-child {
-    border-radius: var(--radius) 0 0 var(--radius);
+.st-head-actions [data-close] {
+    margin-left: 0.8em;
 }
 
-.st-head-actions button:last-child {
-    border-radius: 0 var(--radius) var(--radius) 0;
+.st-icon svg {
+    width: 1.3em;
+    height: 1.3em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 /* «Сбросить все» и «Готово» всегда на виду у нижнего края окна, листать к ним не нужно */

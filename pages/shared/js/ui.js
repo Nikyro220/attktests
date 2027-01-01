@@ -1,3 +1,5 @@
+import { FONT_LIST } from '/shared/js/font-list.js'
+import { USER_PREFIX, userFamily, userFontNames } from '/shared/js/fonts.js'
 import parse from '/shared/js/vendor/parse-duration/index.js'
 import ru from '/shared/js/vendor/parse-duration/locale/ru.js'
 
@@ -310,6 +312,13 @@ export class DurationInput {
 }
 
 // ---------- Выбор шрифта текста ----------
+// Объявляем шрифты из списка. Браузер скачает файл только у того шрифта, который выбран
+if (FONT_LIST.length) {
+    document.head.appendChild(document.createElement('style')).textContent = FONT_LIST.map(f =>
+        `@font-face { font-family: '${f.name}'; src: url('/shared/fonts/custom/${encodeURIComponent(f.file).replace(/'/g, '%27')}'); font-display: swap; }`
+    ).join('\n')
+}
+
 // Шрифты объявлены в fonts.css. Класс меняет переменную --font-main на <html>
 // и добавляет класс font-custom, по которому body применяет этот шрифт.
 // Без выбора (id '') шрифт остаётся таким, каким его выбирает браузер.
@@ -319,11 +328,21 @@ export class FontPicker {
         { id: '', label: 'По умолчанию', family: null },
         { id: 'onest', label: 'Onest', family: "'Onest', sans-serif" },
         { id: 'unbounded', label: 'Unbounded', family: "'Unbounded', sans-serif" },
+        // остальные берутся из папки shared/fonts/custom, список собирает scripts/fonts.mjs
+        ...FONT_LIST.map(f => ({ id: 'custom:' + f.name, label: f.name, family: `'${f.name}', sans-serif` })),
     ]
+
+    // встроенные и загруженные пользователем
+    static all() {
+        return [...FontPicker.OPTIONS, ...userFontNames().map(name => ({ id: USER_PREFIX + name, label: name, family: userFamily(name) }))]
+    }
 
     // Применяет шрифт по id и возвращает id, который реально применён.
     static apply(id, root = document.documentElement) {
-        const option = FontPicker.OPTIONS.find(o => o.id === id)
+        // свой шрифт может ещё читаться из базы, поэтому он принимается по одному id
+        const option = id?.startsWith(USER_PREFIX)
+            ? { id, family: userFamily(id.slice(USER_PREFIX.length)) }
+            : FontPicker.OPTIONS.find(o => o.id === id)
         if (!option || !option.family) {
             root.classList.remove('font-custom')
             root.style.removeProperty('--font-main')

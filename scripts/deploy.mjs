@@ -8,6 +8,9 @@ const PROJECT = 'attktests'
 const root = fileURLToPath(new URL('..', import.meta.url))
 const infoFile = fileURLToPath(new URL('../pages/shared/js/build-info.js', import.meta.url))
 
+// список шрифтов обновляется перед каждой выкладкой
+if (spawnSync(process.execPath, ['scripts/fonts.mjs'], { cwd: root, stdio: 'inherit' }).status !== 0) process.exit(1)
+
 const original = readFileSync(infoFile, 'utf8')
 const build = Number(original.match(/export const BUILD = (\d+)/)?.[1])
 if (!Number.isInteger(build)) {

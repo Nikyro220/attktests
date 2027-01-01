@@ -1,5 +1,6 @@
 import { SNOW_GROUPS, SNOW_DEFAULTS, snowCfg, setSnow, snowVisible } from '/shared/js/snow-config.js'
 import { FontPicker } from '/shared/js/ui.js'
+import { USER_PREFIX, userFontsReady, addUserFont, removeUserFont } from '/shared/js/fonts.js'
 import { DEFAULT_ANSWER_DELAY_S } from '/shared/js/shared.js'
 
 const STORAGE_KEYS = {
@@ -592,6 +593,7 @@ const themeSetting = new Setting({
 const accentSetting = colorVar('accent', 'Акцентный цвет', '--accent-color')
 
 const fontSetting = new Setting({
+	type: 'font',
 	key: 'font',
 	label: 'Шрифт текста',
 	defaultValue: '',
@@ -609,10 +611,16 @@ const fontSetting = new Setting({
 		delete stored.font
 		themeStore.write(stored)
 	},
-	changed: () => 'font' in themeStore.read(),
-	options: FontPicker.OPTIONS
+	changed: () => 'font' in themeStore.read()
 })
+// список растёт при импорте, а проверка файла настроек должна видеть его целиком
+Object.defineProperty(fontSetting, 'options', {get: () => FontPicker.all()})
 FontPicker.apply(themeStore.read().font || '')
+// выбранного своего шрифта на устройстве может не быть: тогда показываем стандартный
+userFontsReady.then(() => {
+	const id = themeStore.read().font || ''
+	if (!FontPicker.all().some(o => o.id === id)) FontPicker.apply('')
+})
 
 const ANIMATIONS = [
 	{key: 'buttons', label: 'Плавная подсветка кнопок', enabled: true},
@@ -1110,6 +1118,190 @@ function fuzzyScore(query, name) {
 
 // Выбор темы прямо в разделе «Цвета»: кнопка раскрывает поиск и список.
 // Тема применяется сразу при выборе, в том числе стрелками. Есть value и событие input, как у обычного поля.
+// Выбор стрелками в меню тем и шрифтов. Enter в поиске берёт первый найденный пункт.
+// items: все кнопки по порядку, current: id выбранной, pick: выбрать по id
+function arrowKeys(panel, search, items, current, pick) {
+	// на краю группы первое нажатие остаётся на месте, повторное переходит в соседнюю
+	let edge = ''
+	const groupOf = el => el?.closest('.st-theme-list details')
+
+	const select = btn => {
+		edge = ''
+		if (!btn) return
+		if (document.activeElement !== search && panel.contains(document.activeElement)) btn.focus({preventScroll: true})
+		pick(btn.dataset.id)
+		btn.scrollIntoView({block: 'nearest'})
+	}
+
+	const step = (dir, repeat) => {
+		const all = items()
+		const i = all.findIndex(b => b.dataset.id === current())
+		const now = all[i]
+		const next = all[i < 0 ? 0 : clamp(i + dir, 0, all.length - 1)]
+		if (next === now) return
+
+		const from = groupOf(now)
+		const to = groupOf(next)
+		if (from && to && from !== to) {
+			const key = current() + dir
+			if (edge !== key || repeat) {
+				edge = key
+				return
+			}
+		}
+		// раскрываем группы нового пункта и сворачиваем те, из которых вышли
+		for (let d = from; d; d = groupOf(d.parentElement)) if (!d.contains(next)) d.open = false
+		for (let d = to; d; d = groupOf(d.parentElement)) d.open = true
+		select(next)
+	}
+
+	panel.addEventListener('keydown', e => {
+		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+			e.preventDefault()
+			step(e.key === 'ArrowDown' ? 1 : -1, e.repeat)
+		} else if (e.key === 'Enter' && e.target === search && search.value.trim()) {
+			e.preventDefault()
+			select(items()[1]) // первый найденный, а не «По умолчанию»
+		}
+	})
+}
+
+// Меню шрифтов устроено как меню тем: поиск, разделы, свои шрифты с удалением
+function buildFontPicker() {
+	const wrap = document.createElement('details')
+	wrap.className = 'st-sec st-themes'
+	const toggle = document.createElement('summary')
+	const panel = document.createElement('div')
+	const search = Object.assign(document.createElement('input'), {type: 'text', placeholder: 'Поиск…', spellcheck: false, autocomplete: 'off'})
+	const box = document.createElement('div')
+	box.className = 'st-theme-list'
+	const base = smallButton('По умолчанию', () => pick(''))
+	base.dataset.id = ''
+	const file = Object.assign(document.createElement('input'), {type: 'file', accept: '.woff2,.woff,.ttf,.otf', hidden: true})
+	const add = smallButton('Импортировать шрифт', () => file.click())
+	panel.append(search, base, box, add, file)
+	wrap.append(toggle, panel)
+
+	let value = ''
+	const open = new Set()
+
+	const label = () => {
+		toggle.textContent = 'Шрифт: ' + (value ? FontPicker.all().find(o => o.id === value)?.label ?? 'стандартный' : 'стандартный')
+	}
+	const mark = () => panel.querySelectorAll('button[data-id]').forEach(b => b.classList.toggle('active', b.dataset.id === value))
+	const pick = id => {
+		if (id === value) return
+		value = id
+		label()
+		mark()
+		wrap.dispatchEvent(new Event('input'))
+	}
+
+	const item = o => {
+		const btn = smallButton(o.label, () => pick(o.id))
+		btn.dataset.id = o.id
+		if (!o.id.startsWith(USER_PREFIX)) return btn
+
+		const row = document.createElement('div')
+		row.className = 'st-theme-own'
+		const del = smallButton('', async () => {
+			if (!confirm(`Удалить шрифт «${o.label}»?`)) return
+			try {
+				await removeUserFont(o.label)
+			} catch {
+				return alert('Не получилось удалить шрифт')
+			}
+			if (value === o.id) pick('')
+			render()
+		})
+		del.classList.add('st-theme-del')
+		del.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></svg>'
+		del.title = 'Удалить шрифт'
+		del.setAttribute('aria-label', 'Удалить шрифт ' + o.label)
+		row.append(btn, del)
+		return row
+	}
+
+	const section = (title, items) => {
+		const det = document.createElement('details')
+		det.className = 'st-sec'
+		det.open = open.has(title)
+		const head = document.createElement('summary')
+		head.textContent = title
+		const empty = Object.assign(document.createElement('p'), {className: 'muted-color', textContent: 'Здесь будут импортированные шрифты'})
+		det.append(head, ...(items.length ? items.map(item) : [empty]))
+		det.addEventListener('toggle', () => det.open ? open.add(title) : open.delete(title))
+		animateSection(det)
+		return det
+	}
+
+	const render = () => {
+		const all = FontPicker.all().filter(o => o.id)
+		const query = search.value.trim()
+		if (query) {
+			const found = all
+				.map(o => ({o, score: fuzzyScore(query, o.label)}))
+				.filter(x => x.score !== null)
+				.sort((a, b) => b.score - a.score)
+			box.replaceChildren(...found.map(x => item(x.o)))
+			if (!found.length) box.textContent = 'Ничего не найдено'
+		} else {
+			box.replaceChildren(
+				section('Пользовательские', all.filter(o => o.id.startsWith(USER_PREFIX))),
+				section('Стандартные', all.filter(o => !o.id.startsWith(USER_PREFIX))))
+		}
+		mark()
+	}
+
+	// ввод в поиске и выбор файла не должны считаться выбором шрифта
+	for (const el of [search, file]) {
+		el.addEventListener('change', e => e.stopPropagation())
+		el.addEventListener('input', e => e.stopPropagation())
+	}
+	search.addEventListener('input', () => {
+		render()
+		box.scrollTop = 0
+	})
+	// все кнопки шрифтов по порядку, включая те, что в свёрнутых разделах
+	arrowKeys(panel, search, () => [base, ...box.querySelectorAll('button[data-id]')], () => value, pick)
+	file.addEventListener('change', async () => {
+		const chosen = file.files[0]
+		file.value = ''
+		if (!chosen) return
+		try {
+			const name = await addUserFont(chosen)
+			open.add('Пользовательские')
+			search.value = ''
+			pick(USER_PREFIX + name)
+			render()
+		} catch (err) {
+			alert(err.message)
+		}
+	})
+
+	animateSection(wrap, () => {
+		open.clear()
+		open.add(value.startsWith(USER_PREFIX) ? 'Пользовательские' : 'Стандартные')
+		search.value = ''
+		render()
+	})
+
+	Object.defineProperty(wrap, 'value', {
+		get: () => value,
+		set: v => {
+			value = v
+			label()
+			mark()
+		}
+	})
+	userFontsReady.then(() => {
+		label()
+		if (wrap.open) render()
+	})
+	label()
+	return wrap
+}
+
 function buildThemePicker() {
 	const wrap = document.createElement('details')
 	wrap.className = 'st-sec st-themes'
@@ -1229,11 +1421,12 @@ function buildThemePicker() {
 				animateSection(det)
 				return det
 			}
-			const empty = () => Object.assign(document.createElement('p'), {className: 'muted-color', textContent: 'Пусто'})
+			const empty = () => Object.assign(document.createElement('p'), {className: 'muted-color', textContent: 'Загрузите тему из файла или создайте свою'})
 			// пока ручных правок нет, кнопка не выбирает тему, а раскрывает «Пусто»
 			let temp = [item({id: 'temp', name: 'Временная тема'})]
 			if (!tempStore.read().colors) {
 				const note = empty()
+				note.textContent = 'Измените любой цвет, и здесь появится временная тема'
 				note.hidden = true
 				const btn = smallButton('Временная тема', () => { note.hidden = !note.hidden })
 				btn.dataset.empty = ''
@@ -1254,56 +1447,13 @@ function buildThemePicker() {
 		mark()
 	}
 
-	// на краю группы первое нажатие остаётся на месте, повторное переходит в соседнюю
-	let edge = ''
-
-	const step = (dir, repeat) => {
-		const all = items()
-		const i = all.findIndex(b => b.dataset.id === selected)
-		const current = all[i]
-		const next = all[i < 0 ? 0 : clamp(i + dir, 0, all.length - 1)]
-		if (next === current) return
-
-		const from = current?.closest('.st-theme-list details')
-		const to = next.closest('.st-theme-list details')
-		if (from && to && from !== to) {
-			const key = selected + dir
-			if (edge !== key || repeat) {
-				edge = key
-				return
-			}
-		}
-		// раскрываем группы новой темы и сворачиваем те, из которых вышли
-		for (let d = from; d; d = d.parentElement.closest('.st-theme-list details')) if (!d.contains(next)) d.open = false
-		for (let d = to; d; d = d.parentElement.closest('.st-theme-list details')) d.open = true
-		select(next)
-	}
-
-	const select = btn => {
-		edge = ''
-		if (!btn) return
-		if (document.activeElement !== search && panel.contains(document.activeElement)) btn.focus({preventScroll: true})
-		pick(btn.dataset.id)
-		btn.scrollIntoView({block: 'nearest'})
-	}
-
 	search.addEventListener('input', e => {
 		e.stopPropagation() // ввод в поиске не должен считаться выбором темы
 		render()
 		box.scrollTop = 0
 	})
 
-	panel.addEventListener('keydown', e => {
-		const all = items()
-		const i = all.findIndex(b => b.dataset.id === selected)
-		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-			e.preventDefault()
-			step(e.key === 'ArrowDown' ? 1 : -1, e.repeat)
-		} else if (e.key === 'Enter' && e.target === search && search.value.trim()) {
-			e.preventDefault()
-			select(items()[1]) // первый найденный, а не «По умолчанию»
-		}
-	})
+	arrowKeys(panel, search, items, () => selected, pick)
 
 	Object.defineProperty(wrap, 'value', {
 		get: () => value,
@@ -1345,6 +1495,9 @@ function buildField(setting) {
 		input.type = 'checkbox'
 		lbl.append(input, setting.label)
 		row.appendChild(lbl)
+	} else if (setting.type === 'font') {
+		input = buildFontPicker()
+		row.append(input)
 	} else if (setting.options) {
 		input = document.createElement('select')
 		setting.options.forEach(o => input.add(new Option(o.label, o.id)))
@@ -1620,9 +1773,17 @@ function buildTransferButtons() {
 	const picker = makeFilePicker(importSettings)
 	const wrap = document.createElement('div')
 	wrap.className = 'st-head-actions'
+	const iconButton = (title, path, onClick) => {
+		const btn = smallButton('', onClick)
+		btn.classList.add('st-icon')
+		btn.title = title
+		btn.setAttribute('aria-label', title)
+		btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`
+		return btn
+	}
 	wrap.append(
-		smallButton('Экспорт', () => exportSettings()),
-		smallButton('Импорт', () => picker.click()),
+		iconButton('Экспорт настроек в файл', 'M12 4v11M7 10l5 5 5-5M5 20h14', () => exportSettings()),
+		iconButton('Импорт настроек из файла', 'M12 15V4M7 9l5-5 5 5M5 20h14', () => picker.click()),
 		picker
 	)
 	return wrap
