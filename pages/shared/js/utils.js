@@ -1,4 +1,4 @@
-import { MS } from '/shared/js/shared.js'
+import { MS, pad2 } from '/shared/js/shared.js'
 
 export function shuffle(arr, rng = Math.random) {
     const a = [...arr]
@@ -37,7 +37,7 @@ export function debounce(fn, ms) {
 
 export function formatClock(sec) {
     return [sec / 3600, (sec % 3600) / 60, sec % 60]
-        .map(n => String(Math.floor(n)).padStart(2, '0'))
+        .map(n => pad2(Math.floor(n)))
         .join(':')
 }
 
@@ -96,3 +96,43 @@ export function isReload() {
     if (nav) return nav.type === 'reload'
     return performance.navigation?.type === 1
 }
+export class Store {
+	constructor(getBackend = () => localStorage) {
+		this.getBackend = getBackend
+	}
+
+	get(key) {
+		try {
+			return this.getBackend().getItem(key)
+		} catch {
+			return null
+		}
+	}
+
+	set(key, value) {
+		try {
+			this.getBackend().setItem(key, value)
+		} catch {}
+	}
+
+	remove(key) {
+		try {
+			this.getBackend().removeItem(key)
+		} catch {}
+	}
+
+	json(key, fallback = {}) {
+		try {
+			return JSON.parse(this.get(key)) ?? fallback
+		} catch {
+			return fallback
+		}
+	}
+
+	setJson(key, value) {
+		this.set(key, JSON.stringify(value))
+	}
+}
+
+export const localStore = new Store(() => localStorage)
+export const sessionStore = new Store(() => sessionStorage)

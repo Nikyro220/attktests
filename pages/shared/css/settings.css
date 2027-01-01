@@ -577,3 +577,95 @@
     flex: 1;
     max-width: 16em;
 }
+
+.st-keybinds {
+    display: grid;
+    gap: 0.4em;
+    margin-top: 0.4em;
+}
+
+/* название действия слева, клавиша справа, одна строка */
+.st-keybind {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6em;
+}
+
+.st-keybind > span {
+    min-width: 0;
+}
+
+/* кнопка сброса раздела: тихая текстовая, справа в заголовке, отступ до стрелки */
+.st-section-reset {
+    margin-left: auto;
+    margin-right: 1.4em;
+    width: auto;
+    padding: 0.2em 0.6em;
+    font-size: 0.8em;
+    font-weight: 400;
+    background: transparent;
+    color: var(--text-muted-color);
+    border: 1px solid transparent;
+}
+
+.st-section-reset:hover {
+    background: transparent;
+    color: var(--accent-color);
+    border-color: var(--border-color);
+}
+
+.st-keybind-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+}
+
+/* клавиша выглядит как кнопка на клавиатуре: объём снизу, моноширинный шрифт */
+.st-keybind-key {
+    min-width: 6.5em;
+    padding: 0.35em 0.9em 0.45em;
+    font-family: monospace;
+    font-size: 0.9em;
+    letter-spacing: 0.04em;
+    background: var(--container-color);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    border-bottom-width: 3px;
+    border-radius: calc(var(--radius) + 2px);
+}
+
+.st-keybind-key:hover {
+    background: var(--element-hover-color);
+}
+
+.st-keybind-key:active {
+    transform: translateY(1px);
+    border-bottom-width: 2px;
+}
+
+.st-keybind-key.capturing {
+    color: var(--accent-color);
+    border-color: var(--accent-color);
+    animation: st-capture-blink 1s steps(2, start) infinite;
+}
+
+.st-keybind > span {
+    min-width: 0;
+}
+
+/* иконка сброса: размер и обводка как у иконок шапки */
+.st-reset svg {
+    width: 1.1em;
+    height: 1.1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+@keyframes st-capture-blink {
+    to { opacity: 0.4; }
+}

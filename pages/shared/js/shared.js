@@ -47,3 +47,7 @@ export const UI = {
     LABEL_LEFT: 'Осталось:',
     CONFETTI_COUNT: 40
 }
+
+export const clamp = (n, min, max) => Math.min(max, Math.max(min, n))
+
+export const pad2 = n => String(n).padStart(2, '0')

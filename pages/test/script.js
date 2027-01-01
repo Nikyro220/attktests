@@ -1,3 +1,4 @@
+import { KeyBinds } from '/shared/js/keybinds.js'
 import { QuestionModule } from '/shared/js/questions.js'
 import { recordAnswer } from '/shared/js/stats.js'
 import { QuestionView, ProgressBar, TimerBar, Hint } from '/shared/js/ui.js'
@@ -6,7 +7,7 @@ import {
     DEFAULT_EXAM_MINUTES, DEFAULT_ANSWER_DELAY_S, MS, UI, SNOW
 } from '/shared/js/shared.js'
 import {
-    shuffle, mulberry32, randomSeed, byId, readJSON, writeJSON, removeKey,
+    shuffle, mulberry32, randomSeed, byId, readJSON, writeJSON, removeKey, localStore,
     isReload, animOn, formatClock
 } from '/shared/js/utils.js'
 
@@ -95,7 +96,7 @@ function buildPool(source, count) {
     return pool.slice(0, count)
 }
 
-const confirmMode = () => localStorage.getItem('confirmAnswer') === 'on'
+const confirmMode = () => localStore.get('confirmAnswer') === 'on'
 
 function updateConfirmBtn() {
     confirmBtn.hidden = !(view?.pending && view.answerable)
@@ -242,33 +243,42 @@ function skipWait() {
     loadNextFromPool()
 }
 
-addEventListener('keydown', e => {
-    if (document.querySelector('dialog[open]') || e.target.closest?.('input, textarea, select')) return
-    if (e.ctrlKey || e.altKey || e.metaKey) return
+// Клавиши настраиваются в окне настроек (см. shared/js/keybinds.js); ввод в полях и открытый диалог игнорируются
+// «Подтвердить ответ» и «Пропустить паузу» — отдельные привязки. По умолчанию обе на Enter,
+// поэтому одно нажатие должно сработать только для одной: отмечаем событие, которое уже использовано
+const answered = new WeakSet()
 
-    if (e.code === 'Enter') {
-        e.preventDefault()
-        if (e.repeat) return
-        if (view?.pending && view.answerable) return pickAnswer(view.pending)
-        return skipWait()
-    }
-
-    if (e.code === 'KeyR') {
-        if (!e.repeat) restartTest()
-        return
-    }
-
-    if (busy(e.target)) return
-    if (e.code === 'Space' && awaitingNext) {
-        e.preventDefault()
-        pauseNext()
-        return
-    }
-    const option = view?.options[Number(e.key) - 1]
-    if (option && !e.repeat) handlePick(option.text)
+KeyBinds.bindNamed('confirm', e => {
+    e.preventDefault()
+    if (!view?.pending || !view.answerable) return
+    answered.add(e)
+    pickAnswer(view.pending)
 })
 
-addEventListener('keyup', e => { if (e.code === 'Space') resumeNext() })
+KeyBinds.bindNamed('skipPause', e => {
+    e.preventDefault()
+    if (answered.has(e)) return
+    skipWait()
+})
+
+KeyBinds.bindNamed('restart', () => restartTest())
+
+KeyBinds.bindNamed('pause', e => {
+    if (busy(e.target)) return
+    if (awaitingNext) {
+        e.preventDefault()
+        pauseNext()
+    }
+})
+KeyBinds.bindNamedUp('pause', () => resumeNext())
+
+for (let i = 1; i <= 5; i++) {
+    KeyBinds.bindNamed(`choose.${i}`, e => {
+        if (busy(e.target)) return
+        const option = view?.options[i - 1]
+        if (option) handlePick(option.text)
+    })
+}
 
 function updateStats() {
     const pct = totalAnswered ? Math.round(correctCount / totalAnswered * 100) : 0

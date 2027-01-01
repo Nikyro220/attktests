@@ -36,17 +36,17 @@
     -webkit-mask-composite: xor;
     mask-composite: exclude;
     pointer-events: none;
-    animation: rgb-spin 3s linear infinite;
+    animation: rgb-spin calc(3s / var(--anim-speed, 1)) linear infinite;
 }
 
-.anim-glow :is(.card, .st-dialog) { animation: glow 6s linear infinite; }
+.anim-glow :is(.card, .st-dialog) { animation: glow calc(6s / var(--anim-speed, 1)) linear infinite; }
 
 .anim-titles :is(h1, h2) {
     background: linear-gradient(90deg, #f66, #fd5, #6f8, #5df, #a8f, #f66) 0 / 300%;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    animation: slide-bg 6s linear infinite;
+    animation: slide-bg calc(6s / var(--anim-speed, 1)) linear infinite;
 }
 
 .anim-bg body::after {
@@ -57,26 +57,26 @@
     opacity: 0.12;
     pointer-events: none;
     z-index: 100;
-    animation: slide-bg 12s linear infinite;
+    animation: slide-bg calc(12s / var(--anim-speed, 1)) linear infinite;
 }
 
-.anim-appear main { animation: appear 0.6s ease both; }
+.anim-appear main { animation: appear calc(0.6s / var(--anim-speed, 1)) ease both; }
 
-.anim-answers #answers label { animation: slide-in 0.35s ease both; }
-.anim-answers #answers label:nth-child(2) { animation-delay: 0.05s; }
-.anim-answers #answers label:nth-child(3) { animation-delay: 0.1s; }
-.anim-answers #answers label:nth-child(4) { animation-delay: 0.15s; }
-.anim-answers #answers label:nth-child(5) { animation-delay: 0.2s; }
-.anim-answers #answers label.correct-bg { animation: pop 0.4s ease; }
-.anim-answers #answers label.wrong-bg { animation: shake 0.4s ease; }
+.anim-answers #answers label { animation: slide-in calc(0.35s / var(--anim-speed, 1)) ease both; }
+.anim-answers #answers label:nth-child(2) { animation-delay: calc(0.05s / var(--anim-speed, 1)); }
+.anim-answers #answers label:nth-child(3) { animation-delay: calc(0.1s / var(--anim-speed, 1)); }
+.anim-answers #answers label:nth-child(4) { animation-delay: calc(0.15s / var(--anim-speed, 1)); }
+.anim-answers #answers label:nth-child(5) { animation-delay: calc(0.2s / var(--anim-speed, 1)); }
+.anim-answers #answers label.correct-bg { animation: pop calc(0.4s / var(--anim-speed, 1)) ease; }
+.anim-answers #answers label.wrong-bg { animation: shake calc(0.4s / var(--anim-speed, 1)) ease; }
 
 .anim-lift :is(button, label.clickable, .row.clickable) {
-    transition: background-color 0.2s, translate 0.2s, scale 0.1s;
+    transition: background-color calc(0.2s / var(--anim-speed, 1)), translate calc(0.2s / var(--anim-speed, 1)), scale calc(0.1s / var(--anim-speed, 1));
 }
 .anim-lift :is(button, label.clickable, .row.clickable):hover { translate: 0 -3px; }
 .anim-lift :is(button, label.clickable, .row.clickable):active { scale: 0.97; }
 
-.anim-bars :is(progress, #timerBar) { animation: hue 3s linear infinite; }
+.anim-bars :is(progress, #timerBar) { animation: hue calc(3s / var(--anim-speed, 1)) linear infinite; }
 .anim-bars progress::-webkit-progress-value { background: linear-gradient(90deg, red, yellow, lime, cyan, magenta); }
 .anim-bars progress::-moz-progress-bar { background: linear-gradient(90deg, red, yellow, lime, cyan, magenta); }
 .anim-bars #timerBar { background: linear-gradient(90deg, red, yellow, lime, cyan, magenta) !important; }
@@ -85,13 +85,13 @@
 .ripple { width: 20px; height: 20px; margin: -10px; border-radius: 50%; background: var(--accent-color); }
 .confetti { width: 8px; height: 12px; }
 
-.anim-dialog .st-dialog { transition: opacity 0.3s, translate 0.3s; }
+.anim-dialog .st-dialog { transition: opacity calc(0.3s / var(--anim-speed, 1)), translate calc(0.3s / var(--anim-speed, 1)); }
 @starting-style {
     .anim-dialog .st-dialog[open] { opacity: 0; translate: 0 40px; }
 }
 
 @keyframes pulse { 50% { scale: 1.15; } }
-.anim-pulse #examTimer.low { animation: pulse 1s ease-in-out infinite; }
+.anim-pulse #examTimer.low { animation: pulse calc(1s / var(--anim-speed, 1)) ease-in-out infinite; }
 
 .anim-rainbow button {
     background: linear-gradient(
@@ -106,6 +106,6 @@
         #ff0000
     );
     background-size: 300% 100%;
-    animation: rainbow 6s linear infinite;
+    animation: rainbow calc(6s / var(--anim-speed, 1)) linear infinite;
     color: white;
 }

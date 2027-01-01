@@ -1,7 +1,7 @@
 import { loadStats, resetStats } from '/shared/js/stats.js'
 import { byId, escapeHtml } from '/shared/js/utils.js'
 import { PctBar } from '/shared/js/ui.js'
-import { ru as t, applyLocale } from '/shared/js/locales.js'
+import { Locale } from '/shared/js/locales.js'
 
 const $subject = byId('subjectSelect')
 const $topic = byId('topicSelect')
@@ -61,17 +61,17 @@ function fillSelects() {
 
     const subj = $subject.value
     const topics = all.filter(r => r.s === subj).map(r => r.t)
-    fill($topic, [...new Set(topics)].sort((a, b) => a.localeCompare(b, 'ru')), t.stats.allTopics)
+    fill($topic, [...new Set(topics)].sort((a, b) => a.localeCompare(b, 'ru')), Locale.get('stats.allTopics'))
 }
 
 function renderOverall(scoped) {
     const tot = totals(scoped)
 
     $overall.innerHTML = `
-        <div class="row between"><span>${t.stats.total}</span><strong>${tot.w + tot.l}</strong></div>
-        <div class="row between"><span>${t.common.correct}</span><strong class="correct-color">${tot.w}</strong></div>
-        <div class="row between"><span>${t.common.wrong}</span><strong class="wrong-color">${tot.l}</strong></div>
-        <div class="row between"><span>${t.common.accuracy}</span><strong>${rateText(rate(tot.w, tot.l))}</strong></div>
+        <div class="row between"><span>${Locale.get('stats.total')}</span><strong>${tot.w + tot.l}</strong></div>
+        <div class="row between"><span>${Locale.get('common.correct')}</span><strong class="correct-color">${tot.w}</strong></div>
+        <div class="row between"><span>${Locale.get('common.wrong')}</span><strong class="wrong-color">${tot.l}</strong></div>
+        <div class="row between"><span>${Locale.get('common.accuracy')}</span><strong>${rateText(rate(tot.w, tot.l))}</strong></div>
         ${bar(tot.w, tot.l)}`
 }
 
@@ -90,10 +90,10 @@ function renderTopics(scoped) {
     $topics.innerHTML = list.map(g => `
         <div class="stack gap-sm stat-item element-bg regular-border">
             <strong>${escapeHtml(g.t)}</strong>
-            <span class="muted-color small">${t.stats.line(g.w, g.l, rateText(rate(g.w, g.l)))}</span>
+            <span class="muted-color small">${Locale.get('stats.line', {w: g.w, l: g.l, acc: rateText(rate(g.w, g.l))})}</span>
             ${bar(g.w, g.l)}
-            ${g.p ? `<button type="button" data-repeat-wrong data-s="${escapeHtml(g.s)}" data-t="${escapeHtml(g.t)}">${t.stats.repeatTopicWrong(g.p)}</button>` : ''}
-        </div>`).join('') || `<p class="muted-color">${t.common.noData}</p>`
+            ${g.p ? `<button type="button" data-repeat-wrong data-s="${escapeHtml(g.s)}" data-t="${escapeHtml(g.t)}">${Locale.get('stats.repeatTopicWrong', {n: g.p})}</button>` : ''}
+        </div>`).join('') || `<p class="muted-color">${Locale.get('common.noData')}</p>`
 }
 
 function renderQuestions(scoped) {
@@ -104,13 +104,13 @@ function renderQuestions(scoped) {
 
     visible = shown
     $repeatVisible.hidden = !shown.length
-    $repeatVisible.textContent = t.stats.repeatVisible(shown.length)
+    $repeatVisible.textContent = Locale.get('stats.repeatVisible', {n: shown.length})
 
     $questions.innerHTML = shown.map(r => `
         <div class="stack gap-sm stat-item element-bg regular-border">
             <span class="muted-color small">#${escapeHtml(String(r.id))} · ${escapeHtml(r.t)}</span>
             <span class="wrap">${escapeHtml(r.text)}</span>
-            <span class="small">${t.stats.line(r.w, r.l, rateText(rate(r.w, r.l)))}</span>
+            <span class="small">${Locale.get('stats.line', {w: r.w, l: r.l, acc: rateText(rate(r.w, r.l))})}</span>
             ${bar(r.w, r.l)}
         </div>`).join('')
 }
@@ -128,7 +128,7 @@ function updateThresholdUi() {
     const rule = $rule.value
     const isThreshold = rule in DEFAULT_THRESHOLD
     $thresholdRow.style.display = isThreshold ? '' : 'none'
-    $thresholdLabel.textContent = rule === 'accuracyBelow' ? t.stats.thresholdAccuracy : t.stats.thresholdWrong
+    $thresholdLabel.textContent = rule === 'accuracyBelow' ? Locale.get('stats.thresholdAccuracy') : Locale.get('stats.thresholdWrong')
     $threshold.max = rule === 'accuracyBelow' ? 100 : 999
 }
 
@@ -183,10 +183,10 @@ $repeatVisible.addEventListener('click', () => {
 })
 
 $reset.addEventListener('click', () => {
-    if (!confirm(t.stats.resetConfirm)) return
+    if (!confirm(Locale.get('stats.resetConfirm'))) return
     resetStats()
     reload()
 })
 
-applyLocale()
+Locale.apply()
 reload()

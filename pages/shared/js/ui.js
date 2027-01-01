@@ -1,4 +1,5 @@
 import { FONT_LIST } from '/shared/js/font-list.js'
+import { pad2 } from '/shared/js/shared.js'
 import { USER_PREFIX, userFamily, userFontNames } from '/shared/js/fonts.js'
 import parse from '/shared/js/vendor/parse-duration/index.js'
 import ru from '/shared/js/vendor/parse-duration/locale/ru.js'
@@ -206,6 +207,20 @@ export class Hint {
     }
 }
 
+// ---------- Применение значения настройки ----------
+// autoApply (булеан): true — значение применяется сразу, пока контрол двигается (цвета, переключатели, прозрачность).
+// false — значение меняет расположение слайдеров (размеры), поэтому применяется по отпусканию,
+// пока deferred() возвращает true. preview() показывает значение без применения.
+export function wireApply(input, { autoApply, deferred = () => false, preview = () => {}, apply }) {
+    input.addEventListener('input', () => {
+        if (!autoApply && deferred()) return preview()
+        apply()
+    })
+    input.addEventListener('change', () => {
+        if (!autoApply && deferred()) apply()
+    })
+}
+
 // ---------- Процентная полоска (статистика) ----------
 
 export class PctBar {
@@ -262,8 +277,7 @@ export function parseDuration(text) {
 }
 
 export function formatDuration(sec) {
-    const p = n => String(n).padStart(2, '0')
-    return [Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), sec % 60].map(p).join(':')
+    return [Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), sec % 60].map(pad2).join(':')
 }
 
 export class DurationInput {

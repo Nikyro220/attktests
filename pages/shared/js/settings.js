@@ -1,7 +1,13 @@
 import { SNOW_GROUPS, SNOW_DEFAULTS, snowCfg, setSnow, snowVisible } from '/shared/js/snow-config.js'
-import { FontPicker } from '/shared/js/ui.js'
+import { FontPicker, wireApply } from '/shared/js/ui.js'
 import { USER_PREFIX, userFontsReady, addUserFont, removeUserFont } from '/shared/js/fonts.js'
-import { DEFAULT_ANSWER_DELAY_S } from '/shared/js/shared.js'
+import { DEFAULT_ANSWER_DELAY_S, clamp } from '/shared/js/shared.js'
+import { localStore } from '/shared/js/utils.js'
+import { KeyBinds, bindLabel, DEFAULT_BINDS, keyLabel, supported as keysSupported } from '/shared/js/keybinds.js'
+import { Locale } from '/shared/js/locales.js'
+
+// иконка «сбросить» для всех кнопок сброса, кроме «Сбросить все»; подпись остаётся в title и aria-label
+const RESET_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 4v6h6M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>'
 
 const STORAGE_KEYS = {
     SETTINGS: 'settings_v2',
@@ -11,38 +17,9 @@ const STORAGE_KEYS = {
     ANIM_PREFIX: 'anim2.'
 }
 
-const Storage = {
-	get(key) {
-		try {
-			return localStorage.getItem(key)
-		} catch (e) {
-			return null
-		}
-	},
-
-	set(key, value) {
-		try {
-			localStorage.setItem(key, value)
-		} catch (e) {}
-	},
-
-	remove(key) {
-		try {
-			localStorage.removeItem(key)
-		} catch (e) {}
-	},
-
-	json(key, fallback = {}) {
-		try {
-			return JSON.parse(this.get(key)) ?? fallback
-		} catch (e) {
-			return fallback
-		}
-	}
-}
-
 class Setting {
-	constructor({key, label, get, set, reset, defaultValue, type = 'text', attrs = {}, cssName = null, changed = null, options = null}) {
+	constructor({key, label, get, set, reset, defaultValue, type = 'text', attrs = {}, cssName = null, changed = null, options = null, autoApply = true}) {
+		this.autoApply = autoApply
 		this.options = options
 		this.key = key
 		this.label = label
@@ -194,8 +171,11 @@ class ColorSetting extends Setting {
 }
 
 class Group {
-	constructor(title, settings = [], {open = false, reset = null} = {}) {
+	// custom — функция, возвращающая DOM-блок, который добавляется в конец раздела (для нестандартных элементов)
+	constructor(title, settings = [], {open = false, reset = null, resetLabel = '', custom = null} = {}) {
 		this.reset = reset
+		this.resetLabel = resetLabel
+		this.custom = custom
 		this.title = title
 		this.settings = settings
 		this.open = open
@@ -203,10 +183,6 @@ class Group {
 }
 
 const root = document.documentElement
-
-function clamp(n, min, max) {
-	return Math.min(max, Math.max(min, n))
-}
 
 function hexToRgb(hex) {
 	return {
@@ -283,12 +259,12 @@ function computedVarRgba(cssVar) {
 
 const themeStore = {
 	read() {
-		return Storage.json(STORAGE_KEYS.SETTINGS)
+		return localStore.json(STORAGE_KEYS.SETTINGS)
 	},
 
 	write(obj) {
-		if (Object.keys(obj).length) Storage.set(STORAGE_KEYS.SETTINGS, JSON.stringify(obj))
-		else Storage.remove(STORAGE_KEYS.SETTINGS)
+		if (Object.keys(obj).length) localStore.set(STORAGE_KEYS.SETTINGS, JSON.stringify(obj))
+		else localStore.remove(STORAGE_KEYS.SETTINGS)
 	}
 }
 
@@ -327,6 +303,9 @@ function themeRange(key, label, cssName, min, max, step, unit = '', defaultValue
 	})
 }
 
+// размеры меняют расположение слайдеров, поэтому их значение применяется по отпусканию (см. wireApply)
+const sizeRange = (...args) => Object.assign(themeRange(...args), {autoApply: false})
+
 function colorVar(key, label, cssVar) {
 	const setting = new ColorSetting({
 		key,
@@ -364,7 +343,7 @@ const COLOR_KEYS = ['accent', 'bgColor', 'containerColor', 'modalColor', 'textCo
 	'correctColor', 'wrongColor', 'unsureColor']
 
 const themeStyle = document.createElement('style')
-themeStyle.textContent = Storage.get(STORAGE_KEYS.THEME_CSS) || ''
+themeStyle.textContent = localStore.get(STORAGE_KEYS.THEME_CSS) || ''
 document.head.appendChild(themeStyle)
 
 function themeCss({type, colors}) {
@@ -378,13 +357,13 @@ function themeCss({type, colors}) {
 // ---------- Временная и свои темы ----------
 // Формат как у пресетов: {name, type, colors}. Временная хранит ещё base: цвета до ручных правок.
 const tempStore = {
-	read: () => Storage.json('tempTheme_v1', {}),
-	write: theme => Storage.set('tempTheme_v1', JSON.stringify(theme))
+	read: () => localStore.json('tempTheme_v1', {}),
+	write: theme => localStore.set('tempTheme_v1', JSON.stringify(theme))
 }
 
 const customStore = {
-	read: () => Storage.json('customThemes_v1', {}),
-	write: all => Storage.set('customThemes_v1', JSON.stringify(all))
+	read: () => localStore.json('customThemes_v1', {}),
+	write: all => localStore.set('customThemes_v1', JSON.stringify(all))
 }
 
 const ALL_VARS = () => ({...THEME_VARS, modal: '--modal-color', buttonText: '--button-text-color'})
@@ -406,7 +385,7 @@ function clearOverrides() {
 }
 
 function showCss(css) {
-	Storage.set(STORAGE_KEYS.THEME_CSS, css)
+	localStore.set(STORAGE_KEYS.THEME_CSS, css)
 	themeStyle.textContent = css
 }
 
@@ -544,7 +523,7 @@ function clearTheme() {
 	const stored = themeStore.read()
 	delete stored.theme
 	themeStore.write(stored)
-	Storage.remove(STORAGE_KEYS.THEME_CSS)
+	localStore.remove(STORAGE_KEYS.THEME_CSS)
 	themeStyle.textContent = ''
 }
 
@@ -582,7 +561,7 @@ async function applyTheme(id) {
 
 const themeSetting = new Setting({
 	key: 'theme',
-	label: 'Тема',
+	label: Locale.get('setting.theme'),
 	type: 'select',
 	get: () => themeStore.read().theme || '',
 	set: applyTheme,
@@ -590,12 +569,12 @@ const themeSetting = new Setting({
 	changed: () => 'theme' in themeStore.read()
 })
 
-const accentSetting = colorVar('accent', 'Акцентный цвет', '--accent-color')
+const accentSetting = colorVar('accent', Locale.get('setting.accent'), '--accent-color')
 
 const fontSetting = new Setting({
 	type: 'font',
 	key: 'font',
-	label: 'Шрифт текста',
+	label: Locale.get('setting.font'),
 	defaultValue: '',
 	get: () => themeStore.read().font || '',
 	set: v => {
@@ -650,13 +629,13 @@ const ANIMATIONS = [
 const animDefault = key => ANIMATIONS.find(a => a.key === key).enabled
 
 function animEnabled(key) {
-	const saved = Storage.get(STORAGE_KEYS.ANIM_PREFIX + key)
+	const saved = localStore.get(STORAGE_KEYS.ANIM_PREFIX + key)
 	return saved ? saved === 'on' : animDefault(key)
 }
 
 function setAnim(key, on) {
-	if (on === animDefault(key)) Storage.remove(STORAGE_KEYS.ANIM_PREFIX + key)
-	else Storage.set(STORAGE_KEYS.ANIM_PREFIX + key, on ? 'on' : 'off')
+	if (on === animDefault(key)) localStore.remove(STORAGE_KEYS.ANIM_PREFIX + key)
+	else localStore.set(STORAGE_KEYS.ANIM_PREFIX + key, on ? 'on' : 'off')
 	root.classList.toggle('anim-' + key, on)
 	root.classList.toggle('no-anim-' + key, !on)
 }
@@ -666,8 +645,8 @@ const UI_ANIMATIONS = ANIMATIONS.filter(a => a.key !== 'snow')
 
 const resetAnimations = () => UI_ANIMATIONS.forEach(a => setAnim(a.key, animDefault(a.key)))
 
-if (Storage.get(STORAGE_KEYS.NO_ANIM) === 'true') ANIMATIONS.forEach(a => setAnim(a.key, false))
-Storage.remove(STORAGE_KEYS.NO_ANIM)
+if (localStore.get(STORAGE_KEYS.NO_ANIM) === 'true') ANIMATIONS.forEach(a => setAnim(a.key, false))
+localStore.remove(STORAGE_KEYS.NO_ANIM)
 ANIMATIONS.forEach(a => setAnim(a.key, animEnabled(a.key)))
 
 document.addEventListener('pointerdown', e => {
@@ -706,67 +685,95 @@ const snowToggle = animationSettings.find(s => s.key === STORAGE_KEYS.ANIM_PREFI
 
 const applyOnReleaseSetting = new CheckboxSetting({
 	key: 'applyOnRelease',
-	label: 'Применять ползунки только при отпускании',
+	label: Locale.get('setting.applyOnRelease'),
 	defaultValue: true,
-	get: () => localStorage.getItem('applyOnRelease') !== 'off',
-	set: v => localStorage.setItem('applyOnRelease', v ? 'on' : 'off'),
-	reset: () => localStorage.removeItem('applyOnRelease')
+	get: () => localStore.get('applyOnRelease') !== 'off',
+	set: v => localStore.set('applyOnRelease', v ? 'on' : 'off'),
+	reset: () => localStore.remove('applyOnRelease')
+})
+
+// Язык применяется после перезагрузки страницы. Кнопки сброса его не трогают.
+const languageSetting = new Setting({
+	key: 'language',
+	label: Locale.get('setting.language'),
+	type: 'select',
+	defaultValue: 'ru_ru',
+	options: Locale.languages,
+	get: () => Locale.current,
+	set: v => {
+		if (v === Locale.current) return
+		Locale.setLanguage(v)
+		location.reload()
+	},
+	reset: () => {}
 })
 
 const CONFIG = [
-	new Group('Цвета', [
+	new Group(Locale.get('group.colors'), [
 		themeSetting,
 		accentSetting,
-		colorVar('bgColor', 'Фон страницы', '--bg-color'),
-		colorVar('containerColor', 'Карточка', '--container-color'),
-		colorVar('modalColor', 'Модалка', '--modal-color'),
-		colorVar('textColor', 'Текст', '--text-color'),
-		colorVar('mutedColor', 'Приглушённый текст', '--text-muted-color'),
-		colorVar('elementColor', 'Ответы и вторичные кнопки', '--element-color'),
-		colorVar('elementHoverColor', 'Они же при наведении', '--element-hover-color'),
-		colorVar('borderColor', 'Рамки', '--border-color'),
-		colorVar('buttonColor', 'Основные кнопки', '--button-accent-color'),
-		colorVar('buttonTextColor', 'Текст основных кнопок', '--button-text-color'),
-		colorVar('correctColor', 'Правильно', '--correct-color'),
-		colorVar('wrongColor', 'Неправильно', '--wrong-color'),
-		colorVar('unsureColor', 'Одинаковые правильные ответы', '--unsure-color')
+		colorVar('bgColor', Locale.get('setting.bg'), '--bg-color'),
+		colorVar('containerColor', Locale.get('setting.container'), '--container-color'),
+		colorVar('modalColor', Locale.get('setting.modal'), '--modal-color'),
+		colorVar('textColor', Locale.get('setting.text'), '--text-color'),
+		colorVar('mutedColor', Locale.get('setting.muted'), '--text-muted-color'),
+		colorVar('elementColor', Locale.get('setting.element'), '--element-color'),
+		colorVar('elementHoverColor', Locale.get('setting.elementHover'), '--element-hover-color'),
+		colorVar('borderColor', Locale.get('setting.border'), '--border-color'),
+		colorVar('buttonColor', Locale.get('setting.button'), '--button-accent-color'),
+		colorVar('buttonTextColor', Locale.get('setting.buttonText'), '--button-text-color'),
+		colorVar('correctColor', Locale.get('setting.correct'), '--correct-color'),
+		colorVar('wrongColor', Locale.get('setting.wrong'), '--wrong-color'),
+		colorVar('unsureColor', Locale.get('setting.unsure'), '--unsure-color')
 	]),
 
-	new Group('Размеры', [
+	new Group(Locale.get('group.sizes'), [
 		fontSetting,
 		applyOnReleaseSetting,
-		themeRange('fontSize', 'Размер шрифта', '--base-font-size', 0.8, 1.5, 0.05, 'em', 1),
-		themeRange('h1', 'Размер заголовка h1', '--h1-size', 1.2, 3, 0.1, 'em', 1.8),
-		themeRange('h2', 'Размер заголовка h2', '--h2-size', 1, 2.5, 0.1, 'em', 1.3),
-		themeRange('lineHeight', 'Межстрочный интервал', '--line-height', 1, 2, 0.1, '', 1.2),
-		themeRange('cardWidth', 'Ширина карточки', '--card-width', 400, 1000, 50, 'px', 600),
-		themeRange('radius', 'Скругление углов', '--radius', 0, 20, 1, 'px', 2),
-		themeRange('modalWidth', 'Ширина модальных окон', '--modal-width', 20, 100, 1, '%', 35)
+		sizeRange('fontSize', Locale.get('setting.fontSize'), '--base-font-size', 0.8, 1.5, 0.05, 'em', 1),
+		sizeRange('h1', Locale.get('setting.h1'), '--h1-size', 1.2, 3, 0.1, 'em', 1.8),
+		sizeRange('h2', Locale.get('setting.h2'), '--h2-size', 1, 2.5, 0.1, 'em', 1.3),
+		sizeRange('lineHeight', Locale.get('setting.lineHeight'), '--line-height', 1, 2, 0.1, '', 1.2),
+		sizeRange('cardWidth', Locale.get('setting.cardWidth'), '--card-width', 400, 1000, 50, 'px', 600),
+		sizeRange('radius', Locale.get('setting.radius'), '--radius', 0, 20, 1, 'px', 2),
+		sizeRange('borderWidth', Locale.get('setting.borderWidth'), '--border-width', 0, 6, 0.5, 'px', 1),
+		sizeRange('modalWidth', Locale.get('setting.modalWidth'), '--modal-width', 20, 100, 1, '%', 35)
 	]),
 
-	new Group('Анимации', animationSettings.filter(s => s !== snowToggle), {reset: resetAnimations}),
+	new Group(Locale.get('group.animations'), [
+		themeRange('animSpeed', Locale.get('setting.animSpeed'), '--anim-speed', 0.25, 3, 0.25, '', 1),
+		...animationSettings.filter(s => s !== snowToggle)
+	], {reset: resetAnimations}),
 
-	new Group('Прочее', [
-		themeRange('dim', 'Затемнение фона', '--dim', 0, 90, 5, '%', 35),
-		themeRange('delay', 'Пауза перед следующим вопросом', '--answer-delay', 0.5, 10, 0.5, 's', DEFAULT_ANSWER_DELAY_S),
+	new Group(Locale.get('group.other'), [
+		languageSetting,
+		themeRange('dim', Locale.get('setting.dim'), '--dim', 0, 90, 5, '%', 35),
+		themeRange('delay', Locale.get('setting.delay'), '--answer-delay', 0.5, 10, 0.5, 's', DEFAULT_ANSWER_DELAY_S),
 		new CheckboxSetting({
 			key: 'testHint',
-			label: 'Подсказка перед тестом',
+			label: Locale.get('setting.testHint'),
 			defaultValue: true,
-			get: () => localStorage.getItem('testHint') !== 'off',
-			set: v => localStorage.setItem('testHint', v ? 'on' : 'off'),
-			reset: () => localStorage.removeItem('testHint')
+			get: () => localStore.get('testHint') !== 'off',
+			set: v => localStore.set('testHint', v ? 'on' : 'off'),
+			reset: () => localStore.remove('testHint')
 		}),
 		new CheckboxSetting({
 			key: 'confirmAnswer',
-			label: 'Подтверждать ответ кнопкой',
+			label: Locale.get('setting.confirmAnswer'),
 			defaultValue: false,
-			get: () => localStorage.getItem('confirmAnswer') === 'on',
-			set: v => localStorage.setItem('confirmAnswer', v ? 'on' : 'off'),
-			reset: () => localStorage.removeItem('confirmAnswer')
+			get: () => localStore.get('confirmAnswer') === 'on',
+			set: v => localStore.set('confirmAnswer', v ? 'on' : 'off'),
+			reset: () => localStore.remove('confirmAnswer')
 		}),
 		snowToggle
-	])
+	]),
+
+	// Клавиши недоступны на телефонах, поэтому раздела там нет
+	...(keysSupported ? [new Group(Locale.get('group.keys'), [], {
+		custom: buildKeybindSection,
+		reset: () => KeyBinds.resetAll(),
+		resetLabel: ''
+	})] : [])
 ]
 
 function snowSetting([key, label, defaultValue, min, max, step, unit]) {
@@ -812,7 +819,8 @@ function updateSnowVisibility() {
 function buildSnowSection() {
 	const det = document.createElement('details')
 	det.className = 'st-sec'
-	det.innerHTML = '<summary>Настройки снега</summary>'
+	det.innerHTML = `<summary>${Locale.get('snow.settings')}</summary>`
+	det.querySelector('summary').append(sectionReset(Locale.get('snow.settings'), () => snowSettings.forEach(s => s.clear())))
 	snowUi = []
 	snowGroups.forEach(group => {
 		const title = document.createElement('p')
@@ -827,15 +835,6 @@ function buildSnowSection() {
 		det.append(title, ...rows)
 	})
 	updateSnowVisibility()
-	const btn = document.createElement('button')
-	btn.type = 'button'
-	btn.className = 'st-small secondary'
-	btn.textContent = 'Сбросить настройки снега'
-	btn.addEventListener('click', () => {
-		snowSettings.forEach(s => s.clear())
-		refresh()
-	})
-	det.appendChild(btn)
 	animateSection(det)
 	return det
 }
@@ -884,7 +883,7 @@ const controls = []
 
 // Лимиты слайдеров: по умолчанию включены. Выключенные лимиты позволяют вписать любое число.
 const LIMITS_KEY = 'settingsUnlimited'
-const limitsUnlocked = () => localStorage.getItem(LIMITS_KEY) === 'on'
+const limitsUnlocked = () => localStore.get(LIMITS_KEY) === 'on'
 let limitsBtn = null
 let limitsDialog = null
 
@@ -911,7 +910,7 @@ function restoreLimits() {
 		const max = Number(s.attrs.max)
 		if (!Number.isFinite(v) || v < min || v > max) s.clear()
 	})
-	localStorage.setItem(LIMITS_KEY, 'off')
+	localStore.set(LIMITS_KEY, 'off')
 }
 
 function openLimitsConfirm(mode) {
@@ -935,7 +934,7 @@ function openLimitsConfirm(mode) {
 		limitsDialog.querySelector('[data-cancel]').addEventListener('click', () => limitsDialog.close())
 		ok.addEventListener('click', () => {
 			if (!box.checked) return
-			if (limitsMode === 'unlock') localStorage.setItem(LIMITS_KEY, 'on')
+			if (limitsMode === 'unlock') localStore.set(LIMITS_KEY, 'on')
 			else restoreLimits()
 			limitsDialog.close()
 			refresh()
@@ -974,7 +973,7 @@ function buildColorField(setting) {
 			<input type="color" data-picker title="Выбрать цвет">
 			<span class="st-color-name">${setting.label}</span>
 			<input type="text" class="st-hex" data-hex spellcheck="false">
-			<button type="button" class="st-small secondary st-icon-btn" data-reset title="Сбросить">↺</button>
+			<button type="button" class="st-small secondary st-icon-btn st-reset" data-reset title="Сбросить" aria-label="Сбросить">${RESET_ICON}</button>
 			<button type="button" class="st-small secondary st-toggle" data-toggle title="Слайдеры"><span class="st-arrow"></span></button>
 		</div>
 		<div class="st-color-details" data-details hidden>
@@ -1536,7 +1535,7 @@ function buildField(setting) {
 	} else {
 		const head = document.createElement('div')
 		head.className = 'st-label'
-		head.innerHTML = `<span>${setting.label}</span><output></output><button type="button" class="st-small secondary">Сбросить</button>`
+		head.innerHTML = `<span>${setting.label}</span><output></output><button type="button" class="st-small secondary st-icon-btn st-reset" title="Сбросить" aria-label="Сбросить">${RESET_ICON}</button>`
 		output = head.querySelector('output')
 		resetBtn = head.querySelector('button')
 
@@ -1574,20 +1573,15 @@ function buildField(setting) {
 		}
 	}
 
-	// Ползунки: по умолчанию значение применяется сразу, при включённой настройке — только после отпускания
-	const deferred = () => setting.type === 'range' && applyOnReleaseSetting.read()
-	input.addEventListener('input', () => {
-		if (deferred()) {
-			if (output) output.textContent = input.value + setting.unit
-			return
+	// autoApply у настройки: размеры — по отпусканию (если включено), остальное — сразу
+	wireApply(input, {
+		autoApply: setting.autoApply,
+		deferred: () => setting.type === 'range' && applyOnReleaseSetting.read(),
+		preview: () => { if (output) output.textContent = input.value + setting.unit },
+		apply: () => {
+			setting.write(setting.type === 'checkbox' ? input.checked : input.value)
+			refresh()
 		}
-		setting.write(setting.type === 'checkbox' ? input.checked : input.value)
-		refresh()
-	})
-	input.addEventListener('change', () => {
-		if (!deferred()) return
-		setting.write(input.value)
-		refresh()
 	})
 
 	controls.push({setting, input, output, resetBtn, numInput, unitEl})
@@ -1716,7 +1710,7 @@ function exportSettings() {
 	const values = {}
 	for (const s of allSettings()) {
 		// только изменённое; «Все анимации» складывается из отдельных, поэтому не пишется
-		if (COLOR_KEYS.includes(s.key) || s.key === 'theme' || s.key === 'animAll' || !s.isChanged()) continue
+		if (COLOR_KEYS.includes(s.key) || s.key === 'theme' || s.key === 'language' || s.key === 'animAll' || !s.isChanged()) continue
 		values[s.key] = s instanceof ColorSetting ? s.rgba() : settingValue(s, s.read())
 	}
 	downloadJson({format: 'attk-settings', version: 1, values}, 'attk-settings.json')
@@ -1728,7 +1722,7 @@ async function importSettings(file) {
 	if (data.format !== 'attk-settings' || data.version !== 1 || !data.values || typeof data.values !== 'object') {
 		return alert('Это не файл настроек ATTK.')
 	}
-	const settings = allSettings().filter(s => !COLOR_KEYS.includes(s.key) && s.key !== 'theme')
+	const settings = allSettings().filter(s => !COLOR_KEYS.includes(s.key) && s.key !== 'theme' && s.key !== 'language')
 	const known = new Map(settings.map(s => [s.key, s]))
 	// неизвестные настройки (например, убранные с сайта) и негодные значения пропускаются, остальное загружается
 	const values = {}
@@ -1789,13 +1783,76 @@ function buildTransferButtons() {
 	return wrap
 }
 
+// Раздел «Клавиши»: строка на каждое имя привязки. Клик — ввод новой клавиши,
+// Esc — отмена, Backspace — снять привязку.
+function buildKeybindSection() {
+	const wrap = document.createElement('div')
+	wrap.className = 'st-keybinds'
+
+	const rows = new Map()
+	const render = name => {
+		const row = rows.get(name)
+		const keys = KeyBinds.getNamed(name)
+		row.btn.textContent = keys.length ? keys.map(keyLabel).join(' / ') : '—'
+		row.btn.classList.remove('capturing')
+		row.reset.disabled = keys.join('|') === (DEFAULT_BINDS[name] ?? []).join('|')
+	}
+
+	for (const name of KeyBinds.names()) {
+		const row = document.createElement('div')
+		row.className = 'st-row st-keybind'
+		const label = document.createElement('span')
+		label.textContent = bindLabel(name)
+
+		const btn = document.createElement('button')
+		btn.type = 'button'
+		btn.className = 'st-small secondary st-keybind-key'
+		btn.title = Locale.get('ui.keyHint')
+		btn.addEventListener('click', async () => {
+			btn.textContent = Locale.get('ui.pressKey')
+			btn.classList.add('capturing')
+			const key = await KeyBinds.capture()
+			if (key === null) return render(name)
+			KeyBinds.setNamed(name, key)
+			render(name)
+		})
+		btn.addEventListener('keydown', e => {
+			if (e.key !== 'Backspace' || btn.classList.contains('capturing')) return
+			e.preventDefault()
+			KeyBinds.setNamed(name, [])
+			render(name)
+		})
+
+		// кнопка сброса клавиши справа, как у ползунков и цветов; неактивна, пока клавиша стандартная
+		const reset = document.createElement('button')
+		reset.type = 'button'
+		reset.className = 'st-small secondary st-icon-btn st-reset'
+		reset.title = Locale.get('ui.resetKey')
+		reset.setAttribute('aria-label', Locale.get('ui.resetKey') + ' ' + bindLabel(name))
+		reset.innerHTML = RESET_ICON
+		reset.addEventListener('click', () => KeyBinds.resetNamed(name))
+
+		const actions = document.createElement('div')
+		actions.className = 'st-keybind-actions'
+		actions.append(btn, reset)
+
+		row.append(label, actions)
+		wrap.appendChild(row)
+		rows.set(name, {btn, reset})
+		render(name)
+	}
+
+	KeyBinds.onChange(() => rows.forEach((_, name) => render(name)))
+	return wrap
+}
+
 function buildModal() {
 	const dialog = document.createElement('dialog')
 	dialog.className = 'st-dialog'
 	dialog.innerHTML = `
 		<div class="st-head">
-			<h2 class="accent-color">Настройки</h2>
-			<button type="button" class="st-small secondary" data-close autofocus>Закрыть</button>
+			<h2 class="accent-color">${Locale.get('ui.settings')}</h2>
+			<button type="button" class="st-small secondary" data-close autofocus>${Locale.get('ui.close')}</button>
 		</div>
 		<div class="st-body" data-body></div>
 		<div class="st-preview">
@@ -1810,8 +1867,8 @@ function buildModal() {
 			<button type="button">Кнопка</button>
 		</div>
 		<div class="st-foot" style="margin-top:1em">
-			<button type="button" class="st-small secondary" data-reset-all>Сбросить все</button>
-			<button type="button" class="st-small" data-close>Готово</button>
+			<button type="button" class="st-small secondary" data-reset-all>${Locale.get('ui.resetAll')}</button>
+			<button type="button" class="st-small" data-close>${Locale.get('ui.done')}</button>
 		</div>
 	`
 
@@ -1826,18 +1883,9 @@ function buildModal() {
 			det.appendChild(buildField(s))
 			if (s.key === STORAGE_KEYS.ANIM_PREFIX + 'snow') det.appendChild(snowSection = buildSnowSection())
 		})
-		if (group.title === 'Прочее') det.appendChild(buildLimitsRow())
-		if (group.reset) {
-			const btn = document.createElement('button')
-			btn.type = 'button'
-			btn.className = 'st-small secondary'
-			btn.textContent = 'Сбросить анимации'
-			btn.addEventListener('click', () => {
-				group.reset()
-				refresh()
-			})
-			det.appendChild(btn)
-		}
+		if (group.title === Locale.get('group.other')) det.appendChild(buildLimitsRow())
+		if (group.custom) det.appendChild(group.custom())
+		det.querySelector('summary').append(sectionReset(group.title, group.reset ?? (() => group.settings.forEach(s => s.clear()))))
 		animateSection(det)
 		body.appendChild(det)
 	})
@@ -1849,7 +1897,7 @@ function buildModal() {
 	dialog.querySelectorAll('[data-close]').forEach(b => {
 		b.addEventListener('click', () => dialog.close())
 	})
-	dialog.querySelector('[data-reset-all]').addEventListener('click', () => confirm('Сбросить все настройки?') && resetAll())
+	dialog.querySelector('[data-reset-all]').addEventListener('click', () => confirm(Locale.get('ui.resetAllConfirm')) && resetAll())
 	// dialog.addEventListener('click', e => {
 	//	 if (e.target === dialog) dialog.close()
 	// })
@@ -1858,9 +1906,21 @@ function buildModal() {
 	return dialog
 }
 
+// Кнопка «Сбросить {раздел}» в заголовке раздела, справа. Клик не сворачивает раздел.
+function sectionReset(title, reset) {
+	const btn = smallButton(Locale.get('ui.resetSection', {section: title.toLowerCase()}), e => {
+		e.preventDefault()
+		e.stopPropagation()
+		reset()
+		refresh()
+	})
+	btn.classList.add('st-section-reset')
+	return btn
+}
+
 function resetAll() {
 	allSettings().forEach(s => s.clear())
-	;[STORAGE_KEYS.SETTINGS, STORAGE_KEYS.FAST_MODE].forEach(k => Storage.remove(k))
+	;[STORAGE_KEYS.SETTINGS, STORAGE_KEYS.FAST_MODE].forEach(k => localStore.remove(k))
 	refresh()
 }
 
@@ -1876,6 +1936,7 @@ function restoreTheme() {
 }
 
 function init() {
+	Locale.apply()
 	injectStyle()
 	restoreTheme()
 	// ручные цвета, заданные до появления временной темы, переносятся в неё

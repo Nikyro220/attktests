@@ -36,7 +36,7 @@
 }
 
 .divided > * + * {
-    border-top: 1px solid var(--border-color);
+    border-top: var(--border-width, 1px) solid var(--border-color);
     padding-top: 1.5em;
 }
 
@@ -221,23 +221,23 @@
 }
 
 .regular-border {
-    border: 1px solid var(--border-color);
+    border: var(--border-width, 1px) solid var(--border-color);
 }
 
 .regular-border-top {
-    border-top: 1px solid var(--border-color);
+    border-top: var(--border-width, 1px) solid var(--border-color);
 }
 
 .correct-border {
-    border: 1px solid var(--correct-border-color);
+    border: var(--border-width, 1px) solid var(--correct-border-color);
 }
 
 .wrong-border {
-    border: 1px solid var(--wrong-border-color);
+    border: var(--border-width, 1px) solid var(--wrong-border-color);
 }
 
 .unsure-border {
-    border: 1px solid var(--unsure-border-color);
+    border: var(--border-width, 1px) solid var(--unsure-border-color);
 }
 
 .shadow {

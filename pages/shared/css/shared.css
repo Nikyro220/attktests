@@ -125,6 +125,25 @@ select:focus-visible {
     padding: 0.3em 0.8em;
 }
 
+/* кнопка сброса без текста: квадратная, подпись в title и aria-label */
+.reset-btn.icon {
+    display: inline-grid;
+    place-items: center;
+    width: 2em;
+    height: 2em;
+    padding: 0;
+}
+
+.reset-btn svg {
+    width: 1.1em;
+    height: 1.1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
 header.row {
     width: 100%;
     max-width: calc(var(--card-width) + 2em); 

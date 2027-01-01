@@ -1,46 +1,70 @@
-export const ru = {
-    common: {
-        back: 'Назад',
-        correct: 'Правильно',
-        wrong: 'Неправильно',
-        accuracy: 'Точность',
-        noData: 'Пока нет данных',
-        statsHeader: 'Статистика',
-        statistics: 'Статистика'
+// Локализация интерфейса. Словари лежат в shared/locales/<язык>.json с плоскими ключами:
+//   {"bind.confirm": "Подтвердить ответ", "stats.line": "Правильно {w} · Неправильно {l}"}
+// Локализация работает так:
+//   Locale.get('stats.line', {w: 3, l: 1}) -> 'Правильно 3 · Неправильно 1'
+//   Locale.get('missing.key')              -> 'missing.key' (если ключа нет ни в языке, ни в русском)
+//   Locale.set('ui.close', 'Закрыть окно') -> переопределяет строку до перезагрузки страницы
+// Язык выбирается в «Настройках» и запоминается. Русский — запасной для любого ключа.
+
+import { localStore } from '/shared/js/utils.js'
+
+const LANGUAGES = [
+    { id: 'ru_ru', label: 'Русский' },
+    { id: 'en_us', label: 'English' }
+]
+const DEFAULT_LANG = 'ru_ru'
+const STORAGE_KEY = 'language_v1'
+const BASE = '/shared/locales/'
+
+let current = DEFAULT_LANG
+let dict = {}      // строки выбранного языка
+let fallback = {}  // русские строки: запасной вариант
+
+async function readDict(id) {
+    const res = await fetch(BASE + id + '.json')
+    if (!res.ok) throw new Error(`Не загрузился словарь ${id}: ${res.status}`)
+    return res.json()
+}
+
+// Загружает словарь выбранного языка. Если сохранённого языка уже нет, берётся русский.
+async function load() {
+    const saved = localStore.get(STORAGE_KEY)
+    current = LANGUAGES.some(l => l.id === saved) ? saved : DEFAULT_LANG
+    fallback = await readDict(DEFAULT_LANG)
+    dict = current === DEFAULT_LANG ? fallback : await readDict(current).catch(() => ({}))
+    document.documentElement.lang = current.slice(0, 2)
+}
+
+export const Locale = {
+    languages: LANGUAGES,
+
+    get current() {
+        return current
     },
-    stats: {
-        title: 'Общая статистика',
-        subject: 'Предмет:',
-        total: 'Всего ответов',
-        topics: 'По темам',
-        questions: 'По вопросам',
-        topic: 'Тема:',
-        allTopics: 'Все темы',
-        sort: 'Сортировка:',
-        sortLosses: 'Больше ошибок',
-        sortAccuracy: 'Низкая точность',
-        sortAttempts: 'Больше ответов',
-        sortNumber: 'По номеру',
-        rule: 'Как определяются проблемные вопросы:',
-        ruleWrongAtLeast: 'Неправильных не меньше',
-        ruleAccuracyBelow: 'Точность ниже',
-        thresholdWrong: 'Сколько неправильных:',
-        thresholdAccuracy: 'Точность, %:',
-        ruleMore: 'Больше ошибок, чем верных',
-        ruleAny: 'Есть хотя бы одна ошибка',
-        ruleLast: 'Последний ответ неправильный',
-        empty: 'Пока нет ответов. Пройдите тест — статистика начнёт сохраняться.',
-        reset: 'Сбросить статистику',
-        resetConfirm: 'Удалить всю статистику?',
-        repeatWrong: n => `Повторить проблемные вопросы (${n})`,
-        repeatTopicWrong: n => `Повторить проблемные (${n})`,
-        repeatVisible: n => `Повторить показанные вопросы (${n})`,
-        line: (w, l, acc) => `Правильно ${w} · Неправильно ${l} · точность ${acc}`
+
+    // Строка по ключу. vars подставляются вместо {имя}. Нет ключа — возвращается сам ключ.
+    get(key, vars) {
+        const raw = String(dict[key] ?? fallback[key] ?? key)
+        if (!vars) return raw
+        return raw.replace(/\{(\w+)\}/g, (match, name) => (name in vars ? String(vars[name]) : match))
+    },
+
+    // Переопределяет строку в текущей сессии (не сохраняется в файлах и не переживает перезагрузку)
+    set(key, value) {
+        dict[key] = String(value)
+    },
+
+    // Запоминает язык. Применяется после перезагрузки страницы.
+    setLanguage(id) {
+        if (LANGUAGES.some(l => l.id === id)) localStore.set(STORAGE_KEY, id)
+    },
+
+    // Заменяет текст у элементов с data-i18n="ключ"
+    apply(root = document) {
+        root.querySelectorAll('[data-i18n]').forEach(el => {
+            el.textContent = Locale.get(el.dataset.i18n)
+        })
     }
 }
 
-export function applyLocale(root = document) {
-    root.querySelectorAll('[data-i18n]').forEach(el => {
-        el.textContent = el.dataset.i18n.split('.').reduce((o, k) => o[k], ru)
-    })
-}
+await load()
